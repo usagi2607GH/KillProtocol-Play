@@ -1,6 +1,7 @@
 // Fire and smoke. Both are pools of flat pictures drawn by a small shader, one draw call each, so a phone can fill a building with them.
 // Fire: flames that always face the camera. Smoke: a layer that hangs from the ceiling down to a height, drawn as sheets lying down and standing across it.
 import * as THREE from 'three';
+import { qual } from './qual.js';
 const NF = 170, NS = 420, NOISE = `float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}`;
 const quads = (n, extra) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); g.setIndex([0, 1, 2, 0, 2, 3]); for (const [k, s] of extra) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(n * s), s)); g.instanceCount = 0; return g; };
@@ -32,14 +33,14 @@ gl_FragColor=vec4(mix(look,lit,smoothstep(.45,.95,n)*.32),f);
   F.fill = zones => { F.zones = zones; };
   F.step = (dt, eye) => {
     time.value += dt; let n = 0; const a = fg.attributes.at.array, b = fg.attributes.size.array;
-    for (const f of F.list) { f.now += (f.k - f.now) * Math.min(1, dt * 1.4); if (f.now < 0.02 || Math.abs(f.y - eye.y) > 7 || n + 2 > NF) continue; for (let j = 0; j < 2; j++) { a.set([f.x + (j ? 0.22 * f.w * (f.s - 0.5) : 0), f.y - 0.03, f.z + (j ? 0.18 : 0)], n * 3); b.set([f.w * (j ? 0.75 : 1), f.h * (j ? 0.72 : 1) * (0.5 + 0.5 * f.now), (f.s + j * 0.37) % 1, Math.min(1, f.now * 1.4)], n * 4); n++; } }
+    for (const f of F.list) { f.now += (f.k - f.now) * Math.min(1, dt * 1.4); if (f.now < 0.02 || Math.abs(f.y - eye.y) > 7 || n + 2 > NF) continue; for (let j = 0; j < (qual.low ? 1 : 2); j++) { a.set([f.x + (j ? 0.22 * f.w * (f.s - 0.5) : 0), f.y - 0.03, f.z + (j ? 0.18 : 0)], n * 3); b.set([f.w * (j ? 0.75 : 1), f.h * (j ? 0.72 : 1) * (0.5 + 0.5 * f.now), (f.s + j * 0.37) % 1, Math.min(1, f.now * 1.4)], n * 4); n++; } }
     fg.instanceCount = n; fm.visible = n > 0; fg.attributes.at.needsUpdate = fg.attributes.size.needsUpdate = true;
     n = 0; const c = sg.attributes.at.array, d = sg.attributes.size.array, e = sg.attributes.edge.array;
     for (const q of F.zones) {
       const top = q.top ?? 3.35; if (q.low > top - 0.1 || Math.abs(q.y - eye.y + 1.5) > 4 || !(q.thick > 0.02)) continue; const w = q.x1 - q.x0, l = q.z1 - q.z0, x = (q.x0 + q.x1) / 2, z = (q.z0 + q.z1) / 2, h = top - q.low, ex = 0.12, ez = Math.min(0.45, 1.2 / l);
       const put = (y, s, up, k, ex2, ez2, zz) => { if (n >= NS) return; c.set([x, y, zz], n * 3); d.set([w, s, up, k], n * 4); e.set([ex2, ez2], n * 2); n++; };
-      const m = Math.max(2, Math.round(l / 1.3)), dir = eye.z > z ? 1 : -1; for (let i = 0; i < m; i++) { const zz = z - dir * l / 2 + dir * l * (i + 0.5) / m; put(q.y + q.low - 0.12, h + 0.12, 1, 0.42 * q.thick, ex, 1, zz); } // far ones first
-      for (let i = 0; i < 4; i++) { const y = q.low + [0.75, 0.42, 0.16, 0][i]; if (y < top) put(q.y + y, l, 0, [0.7, 0.6, 0.5, 0.36][i] * q.thick, ex, ez, z); }
+      const m = qual.low ? Math.max(1, Math.round(l / 2.6)) : Math.max(2, Math.round(l / 1.3)), dir = eye.z > z ? 1 : -1; for (let i = 0; i < m; i++) { const zz = z - dir * l / 2 + dir * l * (i + 0.5) / m; put(q.y + q.low - 0.12, h + 0.12, 1, 0.42 * q.thick, ex, 1, zz); } // far ones first
+      for (let i = 0; i < (qual.low ? 2 : 4); i++) { const y = q.low + [0.75, 0.42, 0.16, 0][i]; if (y < top) put(q.y + y, l, 0, [0.7, 0.6, 0.5, 0.36][i] * q.thick, ex, ez, z); }
     }
     sg.instanceCount = n; sm.visible = n > 0; sg.attributes.at.needsUpdate = sg.attributes.size.needsUpdate = sg.attributes.edge.needsUpdate = true;
   };
