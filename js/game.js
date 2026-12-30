@@ -89,6 +89,15 @@ function applyQuality() { // on startup, on a menu pick, and when auto mode turn
   moodQuality(low);
   resize();
 }
+let perfT = 0, perfN = 0, perfSum = 0;
+function perfStep(ms) { // the Stats overlay, refreshed four times a second from the loop's raw frame times
+  if (!opts.perf) return;
+  perfSum += ms; perfN++; perfT += ms;
+  if (perfT < 250) return;
+  const fps = perfN * 1000 / perfT, avg = perfSum / perfN, info = renderer.info.render;
+  perfT = perfN = perfSum = 0;
+  $('perf').textContent = `${fps.toFixed(0)} fps · ${avg.toFixed(1)} ms · ${opts.quality}${QUAL.autoLow ? '+low' : ''} · res ${(ratioCap() * QUAL.scale).toFixed(2)}x · ${info.calls} draws · ${Math.round(info.triangles / 1000)}k tris`;
+}
 let adaptT = 0;
 function adapt(ms) { // judged once a second: step the resolution down when frames run long, back up when there is room
   if (opts.quality === 'high' || !(ms > 0)) return;
@@ -167,7 +176,7 @@ export function load(s) {
 }
 const SKINS = { cass: 'Cass', noir: 'Noir', phantom: 'Phantom', ronin: 'Ronin', viper: 'Viper' };
 let lastcall = null, mission = null, prologue = null, names = null, after = null; // after: a jump to another part, made before the next frame
-const opts = { size: 1, hints: true, dot: false, auto: true, follow: true, tier: 'normal', skin: 'cass', quality: 'auto' }; // size, hints and dot are set in the pause menu, tier and skin in the main menu
+const opts = { size: 1, hints: true, dot: false, auto: true, follow: true, tier: 'normal', skin: 'cass', quality: 'auto', perf: false }; // size, hints and dot are set in the pause menu, tier and skin in the main menu
 const fresh = () => ({ level: 'tower', tier: opts.tier, cp: 0, perks: [], skills: [], meds: 1, w: 'pistol', guns: newGuns() });
 const freshP = () => { const g = newGuns(); g.smg = { have: true, mag: GUN.smg.mag, res: 90 }; return { level: 'flats', tier: opts.tier, cp: 0, perks: [], skills: [], meds: 1, w: 'smg', guns: g }; }; // the prologue: a rifle, which handles like the machine pistol, and a pistol
 
@@ -798,9 +807,9 @@ function finish() { if (G.state !== 'play') return; document.exitPointerLock?.()
 try { saved = JSON.parse(localStorage.getItem('killprotocol-l1')); if (!saved || saved.level !== 'tower' || !(saved.cp < 6) || !saved.guns) saved = null; } catch { saved = null; }
 try { saved2 = JSON.parse(localStorage.getItem('killprotocol-l2')); if (!saved2 || saved2.level !== 'vesper' || !(saved2.cp > 0 && saved2.cp < 9) || !saved2.guns) saved2 = null; } catch { saved2 = null; }
 try { savedP = JSON.parse(localStorage.getItem('killprotocol-p')); if (!savedP || !['flats', 'years'].includes(savedP.level) || !(savedP.cp > 0 && savedP.cp < 6) || !savedP.guns) savedP = null; } catch { savedP = null; }
-try { const m = JSON.parse(localStorage.getItem('killprotocol-set') || '{}'); if (m.s) mouse.sens = m.s; held.auto = !!m.a; held.quick = !!m.q; held.icons = ['xb', 'ps', 'sw'].includes(m.i) ? m.i : ''; opts.hints = !m.h; if (m.z >= 0.7 && m.z <= 1.5) opts.size = m.z; opts.dot = !!m.d; opts.auto = !m.f; opts.follow = !m.c; if (TIERS[m.t]) opts.tier = m.t; if (SKINS[m.k]) opts.skin = m.k; if (['auto', 'high', 'low'].includes(m.q)) opts.quality = m.q; if (m.m) { setMuted(true); $('mute').textContent = 'Sound: off'; $('mute').dataset.off = 1; } } catch {}
+try { const m = JSON.parse(localStorage.getItem('killprotocol-set') || '{}'); if (m.s) mouse.sens = m.s; held.auto = !!m.a; held.quick = !!m.q; held.icons = ['xb', 'ps', 'sw'].includes(m.i) ? m.i : ''; opts.hints = !m.h; if (m.z >= 0.7 && m.z <= 1.5) opts.size = m.z; opts.dot = !!m.d; opts.auto = !m.f; opts.follow = !m.c; if (TIERS[m.t]) opts.tier = m.t; if (SKINS[m.k]) opts.skin = m.k; if (['auto', 'high', 'low'].includes(m.q)) opts.quality = m.q; opts.perf = !!m.p; if (m.m) { setMuted(true); $('mute').textContent = 'Sound: off'; $('mute').dataset.off = 1; } } catch {}
 $('sens').value = mouse.sens; $('cont').hidden = !(saved && saved.cp > 0);
-const keep = () => { try { localStorage.setItem('killprotocol-set', JSON.stringify({ s: mouse.sens, m: !!$('mute').dataset.off, a: held.auto, q: held.quick, i: held.icons, h: !opts.hints, f: !opts.auto, c: !opts.follow, d: opts.dot, z: opts.size, t: opts.tier, k: opts.skin, q: opts.quality })); } catch {} };
+const keep = () => { try { localStorage.setItem('killprotocol-set', JSON.stringify({ s: mouse.sens, m: !!$('mute').dataset.off, a: held.auto, q: held.quick, i: held.icons, h: !opts.hints, f: !opts.auto, c: !opts.follow, d: opts.dot, z: opts.size, t: opts.tier, k: opts.skin, q: opts.quality, p: opts.perf })); } catch {} };
 const showSize = () => { $('hudpct').textContent = Math.round(opts.size * 100) + '%'; document.documentElement.style.setProperty('--hud', opts.size); }; $('hudsize').value = opts.size; showSize(); $('hudsize').oninput = e => { opts.size = +e.target.value; showSize(); keep(); };
 $('sens').oninput = e => { mouse.sens = +e.target.value; keep(); };
 // With the page turned, browsers do not follow a finger along a slider, so it is worked out here
@@ -844,6 +853,9 @@ const showQuality = () => { $('quality').textContent = 'Quality: ' + opts.qualit
 showQuality();
 $('quality').onclick = () => { const l = ['auto', 'high', 'low']; opts.quality = l[(l.indexOf(opts.quality) + 1) % 3]; showQuality(); keep(); applyQuality(); };
 applyQuality(); // the saved tier, now that opts is loaded
+const showPerf = () => { $('perfbtn').textContent = 'Stats: ' + (opts.perf ? 'on' : 'off'); $('perf').hidden = !opts.perf; };
+showPerf();
+$('perfbtn').onclick = () => { opts.perf = !opts.perf; showPerf(); keep(); };
 $('start').onclick = newRun; $('prolog').onclick = newPrologue; $('contp').onclick = () => begin(savedP); $('skipp').onclick = skipPart; $('cont').onclick = () => begin(saved); $('go').onclick = $('qgo').onclick = resume; $('details').onclick = quest; $('horde').onclick = () => begin(hordeStart()); $('restart').onclick = restart; $('retry').onclick = () => { if (tooSoon()) return; const d = G.deaths; restart(); G.deaths = d; }; $('quit').onclick = $('dquit').onclick = toMenu; $('again').onclick = () => { if (!tooSoon()) L.id === 'vesper' ? level2() : newRun(); }; $('start2').onclick = level2; $('cont2').onclick = () => whenHere(() => begin(saved2)); $('onward').onclick = () => { if (!tooSoon()) level2(); }; $('equit').onclick = () => { if (!tooSoon()) toMenu(); };
 // pointerdown, not click: phones send no click while the other thumb is on the stick
 let useBy = null; for (const [id, a] of [['pausebtn', 'pause'], ['prompt', 'use']]) $(id).onpointerdown = e => { e.preventDefault(); e.stopPropagation(); if (G.state === 'play') { press(a); if (a === 'use') { holdUse('touch', true); useBy = e.pointerId; } } };
@@ -858,6 +870,6 @@ function menuShot(t) { const c = P.ch, tall = cam.aspect < 1; c.mode = 'ground';
 addEventListener('pointerdown', startAudio); addEventListener('keydown', startAudio); // browsers allow sound only after the first press
 const QUIET = { rain: 0, hum: 0, siren: 0 }, WET = { rain: 0.7, hum: 0, siren: 0 };
 export function frame(dt, t = 0) { pollPad(dt, G.state, !!near, !!P.ready); if (G.state === 'intro') { if (pressed.has('skip')) cut.skip(); pressed.clear(); cut.step(dt, t); } else if (G.state === 'play') step(dt); else if (G.state === 'menu') menuShot(t); if (G.state === 'play' || G.state === 'intro') sayStep(dt); light(cam.position, Math.min(1, dt * 4)); ambient(!M || G.state === 'end' ? QUIET : G.state === 'menu' ? WET : M.sound); if (G.state === 'menu' || G.state === 'end') sound.scene = 'menu'; else if (P.hp <= 0) sound.scene = null; tickMusic(dt, G.ts, G.state === 'play' ? P.hp / P.maxHp : 1); document.body.classList.toggle('playing', G.state === 'play'); }
-function loop(now) { requestAnimationFrame(loop); const raw = now - last; const dt = Math.min(0.05, raw / 1000 || 0.016); last = now; checkView(); adapt(raw); if (QUAL.low && ++QUAL.frame % 3 === 0) renderer.shadowMap.needsUpdate = true; frame(dt, now / 1000); draw(G.state === 'play' ? P.ch.pos.x : cam.position.x, G.state === 'play' ? P.ch.pos.z : cam.position.z - 3); }
+function loop(now) { requestAnimationFrame(loop); const raw = now - last; const dt = Math.min(0.05, raw / 1000 || 0.016); last = now; checkView(); adapt(raw); if (QUAL.low && ++QUAL.frame % 3 === 0) renderer.shadowMap.needsUpdate = true; frame(dt, now / 1000); draw(G.state === 'play' ? P.ch.pos.x : cam.position.x, G.state === 'play' ? P.ch.pos.z : cam.position.z - 3); perfStep(raw); }
 $('load').remove();
-if (debug) window.__kp = { solids, grid: { cellAt, cellPos, isOpen }, keys, MOVE, G, P, noise, light, refs: () => refs, scene, foes: () => foes, rooms: () => rooms, step, frame, draw: () => draw(cam.position.x, cam.position.z - 3), held, SKILL, SKILLS, startExec, hurtMe, finish, ready, cast: id => { P.ready = id; castSkill(); }, echo, load, fresh, hordeStart, toMenu, resume, findPath, spawn, alertRoom, raycast, mission: () => M, hurtFoe, items: () => items, props, setDoor, mouse, stick, press, cam, doors, stations, clearLine, chest, J, opts, SKINS, setSkin, lockOn, view, checkView, rule: () => rule, TIERS, setTier, canExecute, crew, rate, THREE, renderer, explode, bullets, TUNE, begin, newRun, intro, fresh2, uv, GUN, newPrologue, freshP, freshY, years, skipPart, opening, closing, film, saves: () => ({ saved, savedP }) }; else requestAnimationFrame(loop);
+if (debug) window.__kp = { solids, grid: { cellAt, cellPos, isOpen }, keys, MOVE, G, P, noise, light, refs: () => refs, scene, foes: () => foes, rooms: () => rooms, step, frame, perfStep, draw: () => draw(cam.position.x, cam.position.z - 3), held, SKILL, SKILLS, startExec, hurtMe, finish, ready, cast: id => { P.ready = id; castSkill(); }, echo, load, fresh, hordeStart, toMenu, resume, findPath, spawn, alertRoom, raycast, mission: () => M, hurtFoe, items: () => items, props, setDoor, mouse, stick, press, cam, doors, stations, clearLine, chest, J, opts, SKINS, setSkin, lockOn, view, checkView, rule: () => rule, TIERS, setTier, canExecute, crew, rate, THREE, renderer, explode, bullets, TUNE, begin, newRun, intro, fresh2, uv, GUN, newPrologue, freshP, freshY, years, skipPart, opening, closing, film, saves: () => ({ saved, savedP }) }; else requestAnimationFrame(loop);
