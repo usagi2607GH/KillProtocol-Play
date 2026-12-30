@@ -64,9 +64,8 @@ The game is built as a series of chapters. The prologue is entirely training —
 | Training: The List (built) | Five simulation environments | Learn the implant's abilities | One new skill or rule in each | Sorel (simulation) |
 | 1. Before Sunrise (built) | Lindqvist's tower | Eliminate Lindqvist, recover research | Sunlight weakens anomalies | Lindqvist |
 | 2. Last Call (built) | Vesper, a nightclub, and the old city baths under it | Shut down the drug distribution | The changed get back up, and black light burns them | Saint, then Seraphine |
-| 3. Visiting Hours (built) | The city hospital | Take the cure from Pell | The Company holds the hospital, and its enforcer's shield yields to Pulse | The Warden |
 
-The story runs through the prologue, Mission 1, Mission 2 and Mission 3. What comes after Mission 3 is not yet decided.
+The story is incomplete. Only the prologue, Mission 1 and Mission 2 are written. What comes after is not yet decided.
 
 ### Prologue: The Fire (training simulation)
 
@@ -115,18 +114,6 @@ The freight lift goes down to the old city baths, where the changed are nesting.
 - **Bosses:** Saint, who fights to the beat and takes the drug when he is losing. Then Seraphine, who cannot stand light.
 - **Ivaan learns:** Pell is at the city hospital, working on a cure. And the Company already knows.
 
-### Mission 3: Visiting Hours
-
-The city hospital, the same night. Pell is working on a cure behind a locked laboratory door, and the Company's mercenaries hold the building around him.
-
-Ivaan fights in through the wards, takes the lab key from the floor captain, and finds Pell at his desk. Pell tells him what the Company actually wants: not a cure — the implant, in everyone. Wren orders Ivaan to step away from the doctor. The Company's enforcer, the Warden, comes down with men, and his shield rig shrugs off everything but Pulse.
-
-When the Warden falls, Pell gives Ivaan the cure case. The way out is over the roof, and Wren's last words on the radio are a warning: the Company will want the case. Ivaan does not answer.
-
-- **In play:** stealth infiltration against Company men, a keycard lock, a conversation that turns into a boss fight, then a run up the back stairs to the helipad.
-- **Boss:** the Warden, a Company enforcer whose shield regrows until Pulse shorts it out. Mission 3 is the first mission played with Pulse.
-- **Ivaan learns:** the Company's real agenda, and that Wren's orders are not the whole truth. See docs/design-level-3.md for the build sheet.
-
 ### Horde mode
 
 Horde mode is a standalone game mode, not connected to the story. It can be seen as a virtual training mission — the Company's simulation environment for testing combat readiness. Holt, a mercenary who appears only in horde mode, serves as the mode's host.
@@ -141,13 +128,12 @@ The implant gives Ivaan skills, and each mission pushes him further from the per
 | Training | Overclock and Killchain | The illusion that he has a choice |
 | 1 | Pulse, which breaks enemy shields | Food has no taste. Dark veins appear around the implant. |
 | 2 | Echo, which fools the changed | Ivaan stops sleeping. |
-| 3 | Pulse in play, against the Warden's shield | The last of his certainty about Wren |
 
 Each mission the Company adjusts the implant, and the player picks one of three perks. If Ivaan dies in play, the Company restores him from the last checkpoint — they have done it before.
 
 ## What is still open
 
-- **Mission 4 and beyond.** The story is not written past Mission 3. The cure case, Wren's warning, and what the Company does next are all threads that could go anywhere.
+- **Mission 3 and beyond.** The story is not written past Mission 2. Pell at the hospital, the cure, and the Company's real agenda are all threads that could go anywhere.
 - **How the story is told.** Wren's radio voice and short films are the current approach. It depends on the budget for scenes and voices.
 - **Final names.** Hawke, Wren, Pell and others may still change.
 - **The drug's name.** Currently called Halo in the code. May need a new name.

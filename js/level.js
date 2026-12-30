@@ -1,4 +1,4 @@
-// Builds each level the first time it is played, and swaps between them: tower.js is level 1, laundry.js is the horde mode arena, flats.js is the prologue, years.js the missions between the two, vesper.js is level 2, hospital.js is level 3.
+// Builds each level the first time it is played, and swaps between them: tower.js is level 1, laundry.js is the horde mode arena, flats.js is the prologue, years.js the missions between the two, vesper.js is level 2.
 import * as THREE from 'three';
 import { solids, softs, refreshGrid, setWorld } from './physics.js';
 import { makeKit } from './kit.js';
@@ -7,10 +7,9 @@ import * as laundry from './laundry.js';
 import * as flats from './flats.js';
 import * as years from './years.js';
 import * as vesper from './vesper.js';
-import * as hospital from './hospital.js';
 import { moodLevel, moodUse } from './mood.js';
 
-const LEVELS = { tower, laundry, flats, years, vesper, hospital };
+const LEVELS = { tower, laundry, flats, years, vesper };
 export const doors = {}, cans = [], panes = [], linens = [], stations = [], pickups = [], props = [];
 export let L = null, refs = null; // the level being played, and the moving parts its build() handed back
 const lists = { solids, softs, cans, panes, linens, stations, pickups, props }, built = {};
