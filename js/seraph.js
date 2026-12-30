@@ -40,7 +40,7 @@ export function makeSeraph(api, M, { BASIN, SUNLAMPS }) {
   api.FOE.seraph = { hp: D.hp, gun: null, speed: D.walk, bare: true, k: D.k, tough: true, noExec: true }; api.FOE.shade = { hp: 1, gun: null, speed: D.walk, bare: true, k: D.k, noExec: true };
   let f = null, shades = [], ph = 0, now = 0, beat = 0, angle = 0, fresh = 0, refill = 0, songT = 0, screamT = 0, leapT = 0, lean = 0, leanN = 0, talkT = 0, usedLamp = false, ended = 0, began = 0, note = 0;
   const S = { over: false, lamps: [] }, by = l => l[ph], live = () => !!f && !f.dead && !S.over, home = (c, p = P.ch.pos) => Math.atan2(c.pos.x - p.x, c.pos.z - p.z), sound = (n, c, v = 1, r = 50) => near(n, c.pos, v, r);
-  const talk = (kind, sure = false) => { if (!sure && talkT > 0 || M.film) return; talkT = rand(11, 17); say('Seraphine', any(LINES[kind]), 3); };
+  const talk = (kind, sure = false) => { if (!sure && talkT > 0 || M.film) return; talkT = rand(22, 34); say('Seraphine', any(LINES[kind]), 3); };
   const prey = () => { const e = f.fooled > 0 && api.echo?.(); return e ? e.pos : P.ch.pos; }; // the decoy fools her too, for a moment
   const go = (o, mode, t = 0) => { const b = o.b; b.mode = mode; b.t = b.t0 = t; b.done = false; b.hurt = 0; }, bare = o => { o.ch.pose = null; o.ch.act = null; }, prog = b => clamp(1 - b.t / (b.t0 || 1), 0, 1);
 

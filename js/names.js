@@ -57,11 +57,11 @@ export function makeNames(api) {
     document.body.classList.toggle('bare', M.phase === 'ward'); if (M.phase === 'ward') { P.ch.setWeapon(null); P.carry = NAMES.bars; } for (const k of ORDER) setDoor(k, false, true); if (done) setDoor(M.phase, true, true); api.refreshAll();
   };
   const START = {
-    ward: () => radio.push([1, 'Wren', 'Easy. The implant responds before you do.', 2.6], [2.4, 'Ivaan', 'Then we go slowly.', 1.8], [1.8, 'Wren', 'One step. Then another.', 2.2]),
-    drill: () => radio.push([1.2, 'Wren', 'Training simulation. Three armed subjects.', 3], [3.4, 'Ivaan', 'Why are we doing this now?', 2], [2, 'Wren', 'Because the streets are not a classroom. Learn the tools before we need them.', 4]),
-    marsh: () => radio.push([1.6, 'Wren', 'Evaluation scenario. Marsh distributed the drug to the block in the simulation. He is the first target.', 4.2], [4, 'Ivaan', 'We find him. We keep moving.', 2.2]),
-    sorel: () => radio.push([1.6, 'Wren', 'Sorel was one of Lindqvist\'s test subjects. The copies are Echo patterns, not more people.', 4.2]),
-    hartmann: () => radio.push([1.6, 'Wren', 'Hartmann built your implant. He may know how to reverse the signal.', 3.8], [3.8, 'Ivaan', 'Then we find him.', 1.8], [1.8, 'Wren', 'The guards are armed. He is not.', 2.6]),
+    ward: () => radio.push([1, 'Wren', 'The implant is active. Walk to the end of the bars.', 3]),
+    drill: () => radio.push([1.2, 'Wren', 'Combat evaluation. Three simulated hostiles.', 3]),
+    marsh: () => radio.push([1.6, 'Wren', 'First field evaluation. Eliminate the target.', 3]),
+    sorel: () => radio.push([1.6, 'Wren', 'Enhanced subject evaluation. The copies are projections.', 3.4]),
+    hartmann: () => radio.push([1.6, 'Wren', 'Final evaluation. Hartmann built your implant. He is unarmed.', 3.8]),
   };
 
   // ================ every frame ================
@@ -84,42 +84,42 @@ export function makeNames(api) {
     drill(dt) { // one man first, then two at once
       for (const f of foes()) if (f.watch) { f.state = 'calm'; f.ch.animate(dt); }
       const go = f => { if (f && !f.dead && f.state === 'calm') { f.state = 'fight'; f.react = 0.5; api.know(f, P.ch.pos); } }, [a, b, c] = [0, 1, 2].map(i => foes().find(f => f.id === i)); if (M.clock > 6.4) go(a);
-      if ((!a || a.dead) && !done) { if (!second) { P.charge = 100; once('two', [0.6, 'Wren', 'Now two at once. Mark them both.', 2.4]); } second += dt; if (second > 2.8) { if (b && !b.dead && b.state === 'calm') once('deal', [0.1, 'Wren', 'Two more subjects. Use Overclock and Killchain.', 2.8]); go(b); go(c); } }
-      if (!alive().length) finish([1, 'Ivaan', 'Next time, warn me before the simulation starts.', 2.8], [3, 'Wren', 'Next time, try not to enjoy it.', 2.4]);
+      if ((!a || a.dead) && !done) { second += dt; if (second > 2.8) { go(b); go(c); } }
+      if (!alive().length) finish();
     },
     marsh(dt, rdt, p) {
-      const f = target(); if (!halfway && p.z < -30 && !alive().some(q => q.state === 'fight')) { halfway = true; save(cp()); toast('Checkpoint saved'); } if (p.z < -44 && f && !f.dead && f.state === 'fight') once('pay', [0.2, 'Marsh', 'I sell supplies, not people.', 2.4], [2.4, 'Ivaan', 'You sold the thing that changed them.', 2.4], [2.4, 'Marsh', 'Saint pays better than the city.', 2.4]);
-      if (!f || f.dead) finish([1, 'Wren', 'Vesper. Every shipment goes through Saint\'s club. That is our first real lead.', 4.4]);
+      const f = target(); if (!halfway && p.z < -30 && !alive().some(q => q.state === 'fight')) { halfway = true; save(cp()); toast('Checkpoint saved'); } if (p.z < -44 && f && !f.dead && f.state === 'fight') once('pay', [0.2, 'Marsh', 'I sell supplies, not people.', 2.4], [2.4, 'Ivaan', 'You sold the thing that changed them.', 2.4]);
+      if (!f || f.dead) finish([1, 'Wren', 'Vesper. Every shipment goes through Saint\'s club.', 3.4]);
     },
     sorel(dt, rdt, p) {
-      const f = target(); fade_(dt); if (!f || f.dead) { M.dark = 0; finish([0.8, 'Wren', 'Their locator tag points to Hartmann. He may know how to reverse the signal.', 4], [4.2, 'Ivaan', 'We find him. We keep moving.', 2.4]); return; }
-      if (f.state === 'calm') { if (M.clock > 12 || p.z < -52) { f.state = 'fight'; f.react = 0.8; api.know(f, p); once('hail', [0.2, 'Sorel', 'You hear them too, do you not?', 2.4], [2.4, 'Ivaan', 'I hear you.', 1.6], [1.6, 'Sorel', 'Then make them stop.', 2]); } } else if (f.state === 'fight' && !f.los && M.clock % 5 < dt) api.know(f, p, true); // always finds Ivaan again
+      const f = target(); fade_(dt); if (!f || f.dead) { M.dark = 0; finish([0.8, 'Wren', 'Locator tag points to Hartmann.', 3]); return; }
+      if (f.state === 'calm') { if (M.clock > 12 || p.z < -52) { f.state = 'fight'; f.react = 0.8; api.know(f, p); } } else if (f.state === 'fight' && !f.los && M.clock % 5 < dt) api.know(f, p, true);
       fade_(dt); f.floor = gone ? f.hp : stage < 2 ? f.maxHp * NAMES.breaks[stage] : 0; slip -= dt; if (gone) { gone.t -= gone.slip ? dt : rdt; if (gone.t <= 0) { if (gone.slip) { const s = spots(p); gone = null; appear(f, s[0] || PERCH[0]); f.react = 0.3; f.rest = 0.1; } else back(f); } return; }
       if (stage < 2 && f.hp <= f.floor + 0.5) { blink(f); return; }
-      if (f.state === 'fight') { const d = Math.hypot(f.ch.pos.x - p.x, f.ch.pos.z - p.z), struck = f.hitBy === 'melee' && f.hp < (f.was ?? f.hp); f.was = f.hp; crowd = d < 3 ? crowd + dt + (struck ? 0.6 : 0) : Math.max(0, crowd - dt); if (crowd > NAMES.close && slip <= 0) { crowd = 0; slip = NAMES.slip; gone = { t: 0.45, slip: true }; hide(f); once('slip', [0.3, 'Wren', 'The copies are Echo patterns. Shoot when Sorel comes back.', 3]); } }
+      if (f.state === 'fight') { const d = Math.hypot(f.ch.pos.x - p.x, f.ch.pos.z - p.z), struck = f.hitBy === 'melee' && f.hp < (f.was ?? f.hp); f.was = f.hp; crowd = d < 3 ? crowd + dt + (struck ? 0.6 : 0) : Math.max(0, crowd - dt); if (crowd > NAMES.close && slip <= 0) { crowd = 0; slip = NAMES.slip; gone = { t: 0.45, slip: true }; hide(f); } }
     },
     hartmann(dt, rdt, p) {
-      if (p.x < -2.8 && p.z < -21 && p.z > -39) once('beds', [0.4, 'Ivaan', 'These people are drug subjects.', 2.4], [2.6, 'Wren', 'Pell will want Hartmann\'s notes. Keep moving.', 3]); const f = target(); if (spared && !f) { finish(...LAST(true)); return; } if (!f || f.dead) { finish(...LAST(!!spared)); return; }
+      const f = target(); if (spared && !f) { finish(...LAST(true)); return; } if (!f || f.dead) { finish(...LAST(!!spared)); return; }
       const c = f.ch, d = Math.hypot(c.pos.x - p.x, c.pos.z - p.z); f.state = 'calm'; c.vel.set(0, 0, 0); c.crouch += (0 - c.crouch) * Math.min(1, dt * 5);
       if (spared) { walkOut(f, dt); return; }
-      if (talk < 0 && d < NAMES.near && p.z < -56 && !alive().some(q => q.state === 'fight' && q.los)) { talk = 0; hushRadio(); if (!told.heard) { told.heard = true; radio.push([0.2, 'Hartmann', 'I built your implant. I can help you control it, or I can help Pell finish a cure.', 4.2], [4.2, 'Ivaan', 'Which one saves the people outside?', 2.4], [2.4, 'Hartmann', 'The cure. But I need to leave this room alive.', 3]); } }
+      if (talk < 0 && d < NAMES.near && p.z < -56 && !alive().some(q => q.state === 'fight' && q.los)) { talk = 0; hushRadio(); if (!told.heard) { told.heard = true; radio.push([0.2, 'Hartmann', 'I built your implant. I can help Pell finish a cure.', 3.8], [4, 'Ivaan', 'The cure. But you need to leave this room alive.', 3]); } }
       if (talk >= 0) { talk += dt; turnTo(c, Math.atan2(c.pos.x - p.x, c.pos.z - p.z), dt * 5); if (quiet() && d < 3.6) M.near = { t: 'Let Hartmann go', go: () => { spared = true; f.gone = 0; hushRadio(); hushed(); finish(...LAST(true)); } }; }
       c.aim.set(-Math.sin(c.yaw), 0, -Math.cos(c.yaw)); c.animate(dt);
     },
   };
-  const LAST = let_ => [...(let_ ? [[0.4, 'Ivaan', 'Go to Pell. We will need you.', 2.4], [2.6, 'Wren', 'I will mark him as missing.', 2.2]] : [[0.6, 'Wren', 'I have his notes. It is not the same as having him.', 3], [3.2, 'Ivaan', 'Then we make the notes count.', 2.4]]), [4.4, 'Wren', 'Lindqvist\'s tower is next. He built the drug. He may know how to stop it.', 4], [4.2, 'Ivaan', 'Then we get his research.', 2.4]];
+  const LAST = let_ => [...(let_ ? [[0.4, 'Wren', 'I will mark him as missing.', 2.2]] : [[0.6, 'Wren', 'I have his notes.', 2]]), [3, 'Wren', 'Lindqvist\'s tower is next. He built the drug.', 3.4]];
 
-  function wake() { woke = true; P.ch.act = null; P.carry = NAMES.freed; P.plain = false; document.body.classList.remove('plain'); api.skills(); play('on'); play('pulse', 0.4); rumble(0.6, 300); G.shake = 0.25; radio.push([radio.length ? 1.6 : 0.6, 'Wren', 'Kill Protocol is running.', 2.4], [2.6, 'Ivaan', 'Why does it say kill?', 1.8], [1.8, 'Wren', 'Because the person who named it was not a medic. It is the Company\'s program for eliminating anomalies. You are the prototype.', 4.8]); }
+  function wake() { woke = true; P.ch.act = null; P.carry = NAMES.freed; P.plain = false; document.body.classList.remove('plain'); api.skills(); play('on'); play('pulse', 0.4); rumble(0.6, 300); G.shake = 0.25; radio.push([0.6, 'Wren', 'Kill Protocol is running. You are the prototype.', 3.4]); }
   const vanish = (f, n) => { spray(tA.copy(f.ch.pos).setY(f.ch.pos.y + 1), { x: 0, y: 0.4, z: 0 }, n, '#9fd0ff', { speed: 5, size: 0.06, life: 0.5 }); near('pulse', f.ch.pos, 0.8); };
   const hide = f => { f.actor = true; f.burst = f.tell = f.stag = 0; f.kb = f.path = null; f.ch.group.visible = false; vanish(f, 40); };
   function blink(f) { // Sorel does what Ivaan can do: gone in a flash, and somewhere else. The second time the lights go too
     stage++; gone = { t: NAMES.blink }; hide(f); M.flicker = 1.4; G.shake = 0.3; if (stage > 1) { M.dark = 1; play('off', 1); }
-    hushRadio(); radio.push(stage === 1 ? [0.3, 'Sorel', 'They said it would not hurt.', 2.6] : [0.3, 'Sorel', 'They lied.', 1.8]); save(cp());
+    hushRadio(); save(cp());
   }
   const spots = p => PERCH.map(q => [q, Math.hypot(q[0] - p.x, q[1] - p.z)]).filter(q => q[1] > 6 && q[1] < 19).sort(() => Math.random() - 0.5).map(q => q[0]);
   function appear(f, s) { const p = P.ch.pos; f.actor = false; f.ch.pos.set(s[0], 0, s[1]); f.ch.group.visible = true; f.stag = f.stun = 0; f.state = 'fight'; f.react = 0.5; f.rest = 0.5; api.know(f, p); f.ch.yaw = Math.atan2(s[0] - p.x, s[1] - p.z); f.ch.animate(0.01); near('dive', f.ch.pos, 1); spray(tA.copy(f.ch.pos).setY(1), { x: 0, y: 0.4, z: 0 }, 24, '#9fd0ff', { speed: 3, size: 0.05, life: 0.4 }); }
   function back(f) { // and not alone: copies that fall apart at one touch, but their bullets sting a little
-    const s = spots(P.ch.pos); while (s.length < 3) s.push(PERCH[(s.length * 3 + stage) % PERCH.length]); gone = null; appear(f, s[0]); once('copies', [0.4, 'Wren', 'Only one of them is real. The copies break in one hit.', 3]);
+    const s = spots(P.ch.pos); while (s.length < 3) s.push(PERCH[(s.length * 3 + stage) % PERCH.length]); gone = null; appear(f, s[0]);
     for (let i = 1; i <= 2; i++) { const e = api.spawn('smg', s[i][0], s[i][1], 0, null, true, 0, 0, { look: f.d.look, hp: 1, dmg: 2, noExec: true, rest: [1.2, 2] }); Object.assign(e, { copy: NAMES.echoes }); ghost(e); appear(e, s[i]); }
   }
   const film = new THREE.MeshBasicMaterial({ color: '#9fd0ff', transparent: true, opacity: 0.5, depthWrite: false }), ghost = e => e.ch.group.traverse(o => { if (o.isMesh) { o.material = Array.isArray(o.material) ? o.material.map(() => film) : film; o.castShadow = false; } });

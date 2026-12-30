@@ -90,15 +90,15 @@ export function makeLastCall(api) {
   M.uv = p => uv.at(p);
   M.turn = f => { if (!turning.some(q => q.f === f)) turning.push({ f, t: 2.6 }); }; // someone who died with Halo in them
   function rise(x, y, z, kind = 'thrall') { const n = nearestOpen(x, z, y), c = n < 0 ? null : cellPos(n); return brood.spawn(kind, c?.x ?? x, y, c?.z ?? z, { yaw: rand(0, 6.28) }); }
-  function turnStep(dt) { for (let i = turning.length - 1; i >= 0; i--) { const q = turning[i]; if ((q.t -= dt) > 0) continue; turning.splice(i, 1); const p = q.f.ch.p?.[J.pel] || q.f.ch.pos; tA.set(p.x, groundAt(p.x, p.z, p.y + 0.3), p.z); q.f.ch.remove(); api.setFoes(foes().filter(f => f !== q.f)); near('thrallrise', tA, 1); rise(tA.x, tA.y, tA.z); once('turn', [0.4, 'Wren', 'The head or a blade. Black light will hold the signal down.', 3.8]); } }
+  function turnStep(dt) { for (let i = turning.length - 1; i >= 0; i--) { const q = turning[i]; if ((q.t -= dt) > 0) continue; turning.splice(i, 1); const p = q.f.ch.p?.[J.pel] || q.f.ch.pos; tA.set(p.x, groundAt(p.x, p.z, p.y + 0.3), p.z); q.f.ch.remove(); api.setFoes(foes().filter(f => f !== q.f)); near('thrallrise', tA, 1); rise(tA.x, tA.y, tA.z); } }
   M.heard = (p, r) => { brood.heard?.(p, r); if (r > 30 && !under() && ['street', 'club'].includes(M.phase)) scare(p); };
-  function scare(p) { if (panicT > 0 || P.ch.pos.z > -14 && P.ch.pos.y > 14) return; panicT = 1; crowd.panic(p); near('crowdscream', tA.set(0, 11, -36), 1, 80); setDoor('front', true); once('panic', [0.8, 'Wren', 'The crowd is panicking. Keep your fire off the guests.', 3]); }
+  function scare(p) { if (panicT > 0 || P.ch.pos.z > -14 && P.ch.pos.y > 14) return; panicT = 1; crowd.panic(p); near('crowdscream', tA.set(0, 11, -36), 1, 80); setDoor('front', true); }
   // The guests, and whoever is locked in the cells: anybody's bullets, blasts and blows wound them, and the wounded run
   const chest = new V();
   const voice = (d, how, at, v = 1) => near((d.look === 'clubf' ? 'guest' : 'man') + how, at, v, 46, { rate: 0.92 + (d.i * 7 % 11) * 0.018 }); // each keeps their own pitch
   function wounded(d, dmg, dir, at, mine) {
     const how = crowd.hurt(d.i, dmg, dir); if (!how) return; spray(at, dir, how === 'dead' ? 14 : 9, '#a3201c', { speed: 3, spread: 0.6 }); voice(d, how === 'dead' ? 'die' : 'hurt', at);
-    if (['street', 'club'].includes(M.phase)) scare(at); if (!mine) return; if (how === 'dead') once('killed', [0.7, 'Wren', 'That was a guest, Ivaan. Somebody is waiting for them.', 3.6]); else once('winged', [0.7, 'Wren', 'That was a person, not cover.', 2.8]);
+    if (['street', 'club'].includes(M.phase)) scare(at); if (!mine) return;
   }
   M.guests = {
     shot(b, end, upTo) { const g = crowd.hitBy(b.p, end); if (g && g.s <= upTo) { chest.copy(g.p); wounded(crowd.list().find(d => d.i === g.i), b.dmg * (g.head ? 2.5 : 1), b.d, chest, b.mine); return chest; } for (const c of captives) { if (c.dead) continue; const h = c.ch.hitTest(b.p, end); if (h && h.s <= upTo) { chest.lerpVectors(b.p, end, h.s); hurtCaptive(c, b.dmg * (h.head ? 2 : 1), b.d, chest); return chest; } } return null; },
@@ -107,7 +107,7 @@ export function makeLastCall(api) {
   };
   crowd.onDrip = d => spray(chest.set(d.x, d.y + 0.95, d.z), { x: 0, y: -0.4, z: 0 }, 1, '#8d1714', { speed: 0.6, size: 0.03, life: 0.6 });
   function hurtCaptive(c, dmg, dir, at) { // they can be wounded but not killed: Ivaan came to get them out
-    if (c.sore > 0) return; c.sore = 1.2; spray(at, dir, 7, '#a3201c', { speed: 2.4, spread: 0.6 }); c.ch.hit?.(dir, at, 1.2); near(c.i === 1 ? 'manhurt' : 'guesthurt', at, 1, 40); if (!c.free) c.ch.crouch = 1; once('captive', [0.6, 'Wren', 'That is one of the people we came for. Watch your fire.', 3]);
+    if (c.sore > 0) return; c.sore = 1.2; spray(at, dir, 7, '#a3201c', { speed: 2.4, spread: 0.6 }); c.ch.hit?.(dir, at, 1.2); near(c.i === 1 ? 'manhurt' : 'guesthurt', at, 1, 40); if (!c.free) c.ch.crouch = 1;
   }
   M.prey = () => null; M.riding = () => false; M.took = M.toss = () => {}; M.shot = box => { if (box.truss !== undefined) saint.shotTruss(box.truss); };
   M.doc = { foe: () => {}, hurt: () => {}, struck: (b, end) => saint.struck?.(b, end) || seraph.struck?.(b, end) || gang.struck?.(b, end) || false, hunting: () => false, awake: () => false, clear: () => { fit.show(false); sound.wall = 0; M.film = null; movie = null; gang.clear(); brood.clear(); saint.clear(); seraph.clear(); crowd.clear(); lights.clear(); for (const c of captives) c.ch.remove(); captives = []; hushed(); title(); fade(0); } };
@@ -139,18 +139,15 @@ export function makeLastCall(api) {
   // ================ the club ================
   M.begin = () => { // the film before the first step
     show([
-      [4.6, [-9, 11.2, 9.4], [-3, 12.6, 8.6], [0, 15, -5], [0, 16.6, -5], 48, () => { title('The city', 'Mission 2: Last Call', 4.2); say('Wren', 'Saint is selling Halo at Vesper. We shut down the stock and the music, then we get the civilians out.', 4.2); }],
-      [3.2, [3.4, 11.3, 3.4], [1.6, 11.5, 0.4], [-3.4, 11.4, -4.6], [-3.4, 11.4, -4.6], 40, line('Ivaan', 'And Saint?', 1.8)],
-      [3.8, [0, 11, 11], [0, 11.6, 9.6], [0, 11.3, 0], [0, 13.4, -6], 50, line('Wren', 'He stays for the last song.', 2.8)],
-    ], () => { M.phase = 'street'; talk([0.6, 'Wren', 'Walk like you paid. The crowd will hide you.', 3.4], [1, 'Wren', 'Shut down the Halo stock and the music. Then we find Saint.', 3.8]); });
+      [4.6, [-9, 11.2, 9.4], [-3, 12.6, 8.6], [0, 15, -5], [0, 16.6, -5], 48, () => { title('The city', 'Mission 2: Last Call', 4.2); say('Wren', 'Saint distributes the drug through Vesper. Shut down his operation.', 4); }],
+    ], () => { M.phase = 'street'; });
   };
 
   function clubStep(dt, p) {
     if (doors.front.want === 0 && Math.hypot(p.x, p.z + 6) < 3 && Math.abs(p.y - 10) < 1) { setDoor('front', true); refreshGrid(-3, -8, 3, -4); play('door'); }
-    if (M.phase === 'street' && !outside(p) && p.z < -6.6) { M.phase = 'club'; save(1); toast('Checkpoint saved'); once('in', [0.6, 'Wren', p.y > 14 ? 'The packing room is behind the gallery. Keep moving.' : 'Walk like you paid. The crowd will hide you.', 3.6], [0.8, 'Wren', 'Burn the Halo stock upstairs, or cut the music at the DJ desk or amplifier room. Either one brings Saint down.', 4.4]); }
+    if (M.phase === 'street' && !outside(p) && p.z < -6.6) { M.phase = 'club'; save(1); toast('Checkpoint saved'); }
     // among the dancers nobody looks twice
-    const near3 = crowd.list().filter(c => c.state === 'dance' && Math.abs(c.y - p.y) < 1.5 && Math.hypot(c.x - p.x, c.z - p.z) < CALL.blend[0]).length; M.blend = near3 >= CALL.blend[1] && !P.ch.ads && Math.hypot(P.ch.vel.x, P.ch.vel.z) < 5.4 ? CALL.blend[2] : 1; if (M.blend < 1) { helped.blend = (helped.blend || 0) + dt; once('blend', [0.2, 'Wren', 'A paying guest can go anywhere. Act like you belong.', 3]); }
-    if (!S.halo && p.y > 14 && p.z < -60) once('halo', [0, 'Wren', "That is Saint's stock. Anyone who already took a dose still has it in their blood.", 4]);
+    const near3 = crowd.list().filter(c => c.state === 'dance' && Math.abs(c.y - p.y) < 1.5 && Math.hypot(c.x - p.x, c.z - p.z) < CALL.blend[0]).length; M.blend = near3 >= CALL.blend[1] && !P.ch.ads && Math.hypot(P.ch.vel.x, P.ch.vel.z) < 5.4 ? CALL.blend[2] : 1; if (M.blend < 1) { helped.blend = (helped.blend || 0) + dt; }
     if (!S.halo) station(dt, 'press', 0, 15, -71.3, 0, 'Hold to set fire to the Halo', 'Breaking the press open', burnHalo);
     if (S.music) { station(dt, 'desk', 0, 11, -55.6, PI, 'Hold to cut the music', 'Pulling the cables', cutMusic); station(dt, 'amps', 13.8, 15, -83.7, 0, 'Hold to cut the music', 'Pulling the cables', cutMusic); }
     if ((S.halo || !S.music) && Math.abs(p.y - 10) < 1 && Math.abs(p.x) < 6.5 && p.z < -29 && p.z > -46) { if (alarmT <= 0) meetSaint(); }
@@ -160,10 +157,10 @@ export function makeLastCall(api) {
   function jobDone(first) { api.sting('step'); if (first) { save(2); toast('Checkpoint saved'); } else { save(2); toast('Saint has lost both. Checkpoint saved'); } }
   function burnHalo() {
     const first = S.music; S.halo = M.noHalo = true; play('boom', 0.7); G.shake = 0.5; rumble(1, 300); ember = [0, 15, -73.4]; for (const [x, z] of [[0, -73.4], [-6.4, -66.6], [6.4, -66.6], [-6.4, -80.6], [6.4, -80.6], [-9.8, -64], [9.8, -70.4], [-9.8, -84.6], [9.8, -84.6]]) flame(x, 15.8, z); api.noise(P.ch.pos, 26);
-    talk([0.8, 'Wren', first ? 'No more stock for new customers.' : 'No music, no Halo. Now we find Saint.', 3.4]); if (first) callOut(4.6); jobDone(first);
+    if (first) callOut(4.6); jobDone(first);
   }
-  function cutMusic() { const first = !S.halo; S.music = false; M.noMusic = true; play('powerdown', 0.8); play('sparks', 1); lights.set('quiet'); for (const c of crowd.list()) if (c.mood !== 'bar') c.mood = c.dance = 'watch'; talk([0.8, 'Wren', first ? 'No music, no signal boost. Saint loses his biggest weapon.' : 'No music, no Halo. Now we find Saint.', 3.2]); if (first) callOut(4.4); jobDone(first); }
-  function callOut(d) { talk([d - 3.4, 'Saint', 'Come to the dance floor. We will discuss your tab.', 3.2], [4.6, 'Wren', S.halo ? 'Without the music he loses the bass attack. Cut it first if you can.' : 'Without Halo he cannot strengthen himself. Burn the stock first if you can.', 4]); }
+  function cutMusic() { const first = !S.halo; S.music = false; M.noMusic = true; play('powerdown', 0.8); play('sparks', 1); lights.set('quiet'); for (const c of crowd.list()) if (c.mood !== 'bar') c.mood = c.dance = 'watch'; if (first) callOut(4.4); jobDone(first); }
+  function callOut(d) { talk([d - 3.4, 'Saint', 'Come to the dance floor. We will discuss your tab.', 3.2]); }
 
   const flame = (x, y, z) => { const m = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.5, 7), new THREE.MeshBasicMaterial({ color: '#ff8a3a', transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false })); m.position.set(x, y, z); scene.add(m); fire.push({ m, t: 0, ph: rand(0, 6), y }); if (fire.length < 4) { const l = { p: new V(x, y + 0.8, z), r: 11, c: new THREE.Color('#ff7a2a'), k: 1.1, flat: true }; dyn.push(l); M.dyn.push(l); } };
 
@@ -184,57 +181,49 @@ export function makeLastCall(api) {
     const l = []; for (const s of [-1, 1]) for (let i = 0; i < 9; i++) l.push([s * (13 + i % 3 * 1.3), 10, -24 - i * 3.4, s * PI / 2, 'watch']); crowd.place(l);
     show([
       [3.8, [at[0] + 2.6, at[1] + 1.2, at[2] + 2.6], [at[0] + 1.8, at[1] + 1, at[2] + 2], at, at, 42, () => { api.sting('call'); near('pa', tA.set(0, 14, -50), 1, 60); say('Saint, recorded', 'Ladies and gentlemen, one last song.', 3.4); }],
-      [4, [0, 13.4, -30], [0, 14, -33], [0, 14.4, -51], [0, 14.8, -51], 46, line('Wren', 'Ivaan, everyone who took Halo just turned.', 3.2)],
-      [3.4, [11.6, 11.7, -38], [12.2, 11.6, -39], [16.4, 11.2, -44], [16.4, 11, -44], 40, line('Ivaan', 'Burning the stock did not save them.', 3)],
-      [4.4, [0, 18.4, -24], [0, 17.4, -25.6], [0, 10, -42], [0, 10, -42], 58, () => { lights.set('riot'); play('powerdown'); G.shake = 0.6; say('Wren', 'No. The dose was already in their blood. The freight lift goes down to the old baths. Go.', 4.2); near('thrallrise', tA.set(0, 11, -36), 1.2, 80); near('crowdscream', tA.set(0, 11, -36), 1, 80); }],
-    ], () => { M.phase = 'riot'; lights.set('riot'); put(P.ch.pos.x, 10, clamp(P.ch.pos.z, -48, -26), 0); if (Math.abs(P.ch.pos.x) > 9) P.ch.pos.x = 0; riotDoors(); waveT = 0; saint.clear(); crowd.clear(); for (let i = 0; i < CALL.riot.first[hard() ? 1 : 0]; i++) { const q = l[i * 2]; rise(q[0], 10, q[2]); } P.hp = Math.max(P.hp, P.maxHp * 0.6); save(4); toast('Checkpoint saved'); talk([0.5, 'Wren', 'Keep away from the corners. The storm drain is at the bottom.', 3.6]); });
+      [4.4, [0, 18.4, -24], [0, 17.4, -25.6], [0, 10, -42], [0, 10, -42], 58, () => { lights.set('riot'); play('powerdown'); G.shake = 0.6; say('Wren', 'Everyone who took the drug is changing. Get to the freight lift.', 4); near('thrallrise', tA.set(0, 11, -36), 1.2, 80); near('crowdscream', tA.set(0, 11, -36), 1, 80); }],
+    ], () => { M.phase = 'riot'; lights.set('riot'); put(P.ch.pos.x, 10, clamp(P.ch.pos.z, -48, -26), 0); if (Math.abs(P.ch.pos.x) > 9) P.ch.pos.x = 0; riotDoors(); waveT = 0; saint.clear(); crowd.clear(); for (let i = 0; i < CALL.riot.first[hard() ? 1 : 0]; i++) { const q = l[i * 2]; rise(q[0], 10, q[2]); } P.hp = Math.max(P.hp, P.maxHp * 0.6); save(4); toast('Checkpoint saved'); });
   }
 
   const up = () => alive().filter(f => f.turned).length;
   function riotStep(dt, p) {
     brood.tokens = CALL.strike[hard() ? 1 : 0];
     const h = hard() ? 1 : 0, most = CALL.riot.most[h] + (liftT > 0 ? 1 : 0); if ((waveT -= dt) <= 0 && up() < most) { waveT = CALL.riot.every[h] * (liftT > 0 ? 0.8 : 1.25); const back = p.z < -60, l = back ? [[-19, 10, -76], [13, 10, -72.6], [15, 10, -84], [-9.4, 10, -76], [-20, 10, -84.6], [0, 10, -72]] : [[-19, 10, -56], [19, 10, -56], [-14, 10, -60], [15, 10, -60], [13, 10, -26], [-14, 10, -26], [0, 10, -20], [-16, 15, -40], [16, 15, -40]]; const s = l.filter(q => { const d = Math.hypot(q[0] - p.x, q[2] - p.z); return d > 7 && d < 34; }).sort(() => Math.random() - 0.5)[0]; if (s) { const heavy = liftT > 0 && liftT < 22 && !told.gorger; if (heavy) told.gorger = true; rise(...s, heavy ? 'gorger' : liftT > 0 && Math.random() < 0.16 ? 'wisp' : 'thrall'); } }
-    if (!liftT) station(dt, 'lift', 2.8, 10, -79.2, 0, 'Hold to call the lift', 'Calling the lift', () => { liftT = CALL.lift[h]; play('liftgo'); toast('The lift is coming up. Hold on'); talk([0.5, 'Wren', 'It is slow. Keep moving, and keep away from the corners.', 3]); });
-    else if (liftT > 0) { const was = liftT; liftT -= dt; if (was > 12 && liftT <= 12) talk([0, 'Wren', 'Ten seconds. Do not get in a corner.', 2.4]); if (liftT <= 0) { liftT = -1; setDoor('lift2', true); refreshGrid(-4, -87, 4, -78); near('liftstop', tA.set(0, 11, -80), 1, 60); play('door'); toast('The lift is here'); } }
+    if (!liftT) station(dt, 'lift', 2.8, 10, -79.2, 0, 'Hold to call the lift', 'Calling the lift', () => { liftT = CALL.lift[h]; play('liftgo'); toast('The lift is coming up. Hold on'); });
+    else if (liftT > 0) { const was = liftT; liftT -= dt; if (liftT <= 0) { liftT = -1; setDoor('lift2', true); refreshGrid(-4, -87, 4, -78); near('liftstop', tA.set(0, 11, -80), 1, 60); play('door'); toast('The lift is here'); } }
     else if (doors.lift2.open >= 1 && p.z < -80.7 && Math.abs(p.x) < 2.8 && Math.abs(p.y - 10) < 1) ride();
   }
   function ride() {
     for (const f of foes()) f.ch.remove(); api.setFoes([]); brood.clear(); setDoor('lift2', false, true); play('liftgo'); put(0, 10, -83.4, PI);
     show([
-      [3.4, [2.2, 11.9, -85.2], [1.6, 11.8, -85.2], [0, 11.3, -83], [0, 11.3, -81], 58, () => { near('slam2', tA.set(0, 11, -80), 1, 40); G.shake = 0.4; say('Wren', 'Keep away from the corners. The storm drain is at the bottom.', 3.4); }],
-      [3.6, [-1.9, 11.7, -84.8], [-1.5, 11.6, -84.6], [0.2, 11.3, -83.2], [0.2, 11.3, -83.2], 40, line('Ivaan', 'We get the survivors out. Then we finish this.', 3.2)],
-      [4.6, [1.7, 11.3, -84.9], [1.4, 11.4, -84.8], [0, 11.2, -83.3], [0, 11.2, -83.3], 34, () => { play('uvon'); say('Wren', 'Black light will hold the signal down. Take the lamp on the wall; it fits under your gun.', 4.4); }],
+      [4.6, [1.7, 11.3, -84.9], [1.4, 11.4, -84.8], [0, 11.2, -83.3], [0, 11.2, -83.3], 34, () => { play('uvon'); say('Wren', 'Black light weakens them. Take the lamp on the wall.', 3.8); }],
     ], arrive);
   }
 
   function arrive() { // under the club
     M.phase = 'baths'; for (const f of foes()) f.ch.remove(); api.setFoes([]); brood.clear(); lights.clear(); M.dyn.forEach(l => { const i = dyn.indexOf(l); if (i >= 0) dyn.splice(i, 1); }); M.dyn.length = 0; for (const o of fire) o.m.removeFromParent(); fire = []; P.lamp = true; M.deep = true; put(0, 5, -83, PI); setDoor('lift1', true, true); setDoor('bath', false, true); setDoor('drain', false, true); blacklights(); brood.load(BATHS); cells(); gifts(); power(); P.charge = 100; refreshGrid(); near('liftstop', P.ch.pos, 1); save(5); toast('Checkpoint saved');
-    talk([1, 'Wren', 'The old city baths. The way out is the storm drain at the bottom, and its gate has no power.', 4.2], [4.4, 'Wren', 'Two breakers: one in the boiler room, one in the cistern. Walk softly.', 4], [7, 'Wren', 'They sleep in the dark. Noise wakes them.', 3]);
   }
 
   // ================ under the club ================
   const CAPTIVES = ['Lio', 'Anja', 'Dr. Sen'];
   function cells() { for (let i = 0; i < 3; i++) if (!S.freed[i]) { const [x, z] = CELLS[i], ch = new Character(scene, [look('clubm'), look('clubf'), look('clubm')][i], null, 1); ch.pos.set(x + 1.2, 5, z + 0.6); ch.yaw = ch.a.face = -PI / 2; ch.crouch = 1; ch.animate(0.01); captives.push({ i, ch, free: 0, path: null }); } }
-  function free(i) { S.freed[i] = true; const b = refs.bars[i], c = captives.find(q => q.i === i), n = S.freed.filter(Boolean).length; b.on = false; b.box.off = true; refreshGrid(-18, -58, -14, -24); play('lock2'); play('door'); if (c) c.free = 0.01; P.charge = Math.min(100, P.charge + CALL.freed); say(CAPTIVES[i], ["Saint kept a second amplifier under the stage. I can give you the broadcast codes.", 'She sings to them. When she sings, they get up again. She is not hurting them.', 'Pell is at the city hospital. I can get her supplies through.'][i], 4); talk([4.4, 'Wren', n === 3 ? 'That is all of them. Well done.' : 'I will bring the lift down for them.', 2.6]); if (n === 3) { P.maxHp >= 100 && (P.hp = P.maxHp); P.meds = Math.min(rule.meds, P.meds + 1); toast('All three are free. Injector and full health'); } else toast(`Freed ${n} of 3`); save(6); }
+  function free(i) { S.freed[i] = true; const b = refs.bars[i], c = captives.find(q => q.i === i), n = S.freed.filter(Boolean).length; b.on = false; b.box.off = true; refreshGrid(-18, -58, -14, -24); play('lock2'); play('door'); if (c) c.free = 0.01; P.charge = Math.min(100, P.charge + CALL.freed); if (n === 3) { P.maxHp >= 100 && (P.hp = P.maxHp); P.meds = Math.min(rule.meds, P.meds + 1); toast('All three are free. Injector and full health'); } else toast(`Freed ${n} of 3`); save(6); }
 
   function captiveStep(dt) { for (let j = captives.length - 1; j >= 0; j--) { const c = captives[j], h = c.ch; c.sore = Math.max(0, (c.sore || 0) - dt); h.vel.set(0, 0, 0); if (c.free) { c.free += dt; h.crouch += (0 - h.crouch) * Math.min(1, dt * 4); if (!c.path && c.free > 1.2) c.path = findPath(h.pos.x, h.pos.z, 0, -83, undefined, 5, 5) || []; const n = c.path?.[0]; if (n) { const dx = n.x - h.pos.x, dz = n.z - h.pos.z, l = Math.hypot(dx, dz); if (l < 0.4) c.path.shift(); else { h.vel.set(dx / l * 4.6, 0, dz / l * 4.6); h.pos.addScaledVector(h.vel, dt); let a = (Math.atan2(-dx, -dz) - h.yaw) % (PI * 2); if (a > PI) a -= PI * 2; if (a < -PI) a += PI * 2; h.yaw += a * Math.min(1, dt * 10); } } if (c.path && !c.path.length || c.free > 30) { h.remove(); captives.splice(j, 1); continue; } } if (h.pos.distanceTo(P.ch.pos) < 40) h.animate(dt); } }
   function bathStep(dt, p) {
     brood.tokens = CALL.strike[hard() ? 1 : 0];
     CELLS.slice(0, 3).forEach(([, z], i) => { if (!S.freed[i]) station(dt, 'cell' + i, -15.7, 5, refs.bars[i].z, PI / 2, 'Hold to open the cell', 'Forcing the lock', () => free(i), 'cell', 1.3); }); captiveStep(dt);
     if (!S.boiler) station(dt, 'boiler', 20.5, 5, BREAKERS.boiler[2], -PI / 2, 'Hold to throw the breaker', 'Throwing the breaker', () => breaker('boiler')); if (!S.den) station(dt, 'den', 0, 0, -7.4, PI, 'Hold to throw the breaker', 'Throwing the breaker', () => breaker('den'));
-    if (!S.nest && (p.y < 4 || p.y < 5.6 && Math.abs(p.x) < 11.2 && p.z < -29)) { S.nest = true; brood.load(NESTS); once('nest', [0.6, 'Wren', 'They are asleep. Leave them that way if you can.', 3.2]); }
-    if (p.z > -30 && p.z < -24 && p.y > 4.5) once('hum', [0, 'Wren', 'That humming is coming through the speakers. Saint has wired her into them.', 3.6]); if (S.boiler && S.den && p.y < 4.6 && Math.abs(p.x) < 10 && p.z < -28 && p.z > -54) meetSeraph();
-    if (once('cells', ...(p.x < -11 && p.z > -57 && p.z < -28 && p.y > 4.5 ? [[0, 'Wren', 'There are people in those cells. Living people.', 3]] : [])) && !(p.x < -11 && p.z > -57 && p.z < -28 && p.y > 4.5)) told.cells = false;
+    if (!S.nest && (p.y < 4 || p.y < 5.6 && Math.abs(p.x) < 11.2 && p.z < -29)) { S.nest = true; brood.load(NESTS); }
+    if (S.boiler && S.den && p.y < 4.6 && Math.abs(p.x) < 10 && p.z < -28 && p.z > -54) meetSeraph();
   }
-  function breaker(id) { const both = S.boiler || S.den; S[id] = true; play('slam2', 0.8); play('uvhum', 1); G.shake = 0.35; rumble(1, 260); api.sting('step'); api.noise(P.ch.pos, 24); if (id === 'boiler') setDoor('bath', true); power(); refreshGrid(); save(6); toast(both ? 'Both breakers are on. Checkpoint saved' : 'One breaker is on. Checkpoint saved'); talk([0.8, 'Wren', both ? 'That is both. The drain gate is behind the big pool. Cross it, and get out of there.' : id === 'boiler' ? 'Some light again. The other one is right at the bottom, at the south end.' : 'One left, in the boiler room on the floor above, east side.', 3.8]); }
+  function breaker(id) { const both = S.boiler || S.den; S[id] = true; play('slam2', 0.8); play('uvhum', 1); G.shake = 0.35; rumble(1, 260); api.sting('step'); api.noise(P.ch.pos, 24); if (id === 'boiler') setDoor('bath', true); power(); refreshGrid(); save(6); toast(both ? 'Both breakers are on. Checkpoint saved' : 'One breaker is on. Checkpoint saved'); }
   function meetSeraph() {
     M.phase = 'pre'; brood.clear(); for (const f of foes()) f.ch.remove(); api.setFoes([]); seraph.pose?.();
     show([
-      [4, [0, 2.2, -33], [0, 2.6, -35], [0, 2, -52], [0, 2.4, -52], 44, () => { play('song1'); api.sting('seraph'); say('Wren', 'Saint has wired her voice into the speakers. She is not doing this willingly.', 4); }],
+      [4, [0, 2.2, -33], [0, 2.6, -35], [0, 2, -52], [0, 2.4, -52], 44, () => { play('song1'); api.sting('seraph'); say('Wren', 'Seraphine is wired into the speakers. She is not acting willingly.', 4); }],
       [3.6, [2.4, 1.7, -47.6], [1.6, 1.8, -48.6], [0, 1.6, -52], [0, 1.7, -52], 34, line('Seraphine', 'I can hear them. I cannot make them stop.', 3.4)],
-      [3, [-1.2, 1.9, -36.5], [-0.8, 1.9, -37.6], [0, 1.6, -52], [0, 1.6, -52], 40, line('Ivaan', 'Then we break the speakers.', 2.6)],
-      [2.6, [0, 2.2, -47], [0, 2.1, -48], [0, 1.6, -52], [0, 1.6, -52], 36, line('Seraphine', 'You first.', 1.8)],
-    ], () => { M.phase = 'seraph'; put(0, 0, -36, 0); seraph.start(); addItem('ammo', -9.6, 0, -28, 0); addItem('ammo', 9.6, 0, -54, 0); addItem('med', -9.6, 0, -54, 0); addItem('med', 9.6, 0, -28, 0); if (P.guns.flare.have) P.guns.flare.res = Math.max(P.guns.flare.res, 3); save(7); toast('Checkpoint saved'); talk([0.6, 'Wren', 'The old sun lamps round the pool have power. Throw a switch when she is close.', 4]); });
+    ], () => { M.phase = 'seraph'; put(0, 0, -36, 0); seraph.start(); addItem('ammo', -9.6, 0, -28, 0); addItem('ammo', 9.6, 0, -54, 0); addItem('med', -9.6, 0, -54, 0); addItem('med', 9.6, 0, -28, 0); if (P.guns.flare.have) P.guns.flare.res = Math.max(P.guns.flare.res, 3); save(7); toast('Checkpoint saved'); });
     put(0, 0, -36, 0);
   }
 
@@ -242,16 +231,12 @@ export function makeLastCall(api) {
     M.phase = 'post'; const her = seraph.foe?.(); for (const f of foes()) if (!f.dead && f !== her) f.ch.remove(); api.setFoes(foes().filter(f => f.dead || f === her)); const a = seraph.at?.() || [0, 0.6, -46];
     show([
       [3.6, [a[0] + 2, 1.7, a[2] + 2.4], [a[0] + 1.4, 1.4, a[2] + 2], a, a, 36, () => { play('song2'); say('Seraphine', 'You broke the song.', 3); }],
-      [3.6, [a[0] - 1.4, 1.2, a[2] + 1.8], [a[0] - 1.1, 1.1, a[2] + 1.6], a, a, 30, line('Ivaan', 'Can you help us stop the rest?', 3.2)],
-      [4.8, [a[0] + 2.2, 1.6, a[2] + 2.8], [a[0] + 1.6, 1.4, a[2] + 2.2], a, a, 36, line('Seraphine', 'Pell has the cure. I have the counter-melody. Take both.', 4.4)],
-      [3.8, [0, 2.1, -76], [0, 2.4, -73], [0, 1.4, -86], [0, 1.6, -86], 50, () => { play('door'); setDoor('drain', true); say('Wren', 'Hospital first. Then we find the source.', 3.4); }],
+      [4.8, [a[0] + 2.2, 1.6, a[2] + 2.8], [a[0] + 1.6, 1.4, a[2] + 2.2], a, a, 36, line('Seraphine', 'Pell has the cure. Take it to the hospital.', 4)]),
     ], () => { M.phase = 'drain'; seraph.clear(); setDoor('drain', true, true); refreshGrid(); P.hp = P.maxHp; save(8); toast('Checkpoint saved'); });
   }
 
   function leave() { show([
-    [3.4, [-1.2, 1.7, -78], [-0.6, 1.8, -79.4], [0, 1.4, -86], [0, 1.6, -86], 46, () => { P.ch.vel.set(0, 0, 0); say('Ivaan', 'Hospital first.', 2.4); }],
-    [4.2, [1.5, 1.6, -80.6], [1.2, 1.7, -80.2], [0, 1.6, -83], [0, 1.6, -83], 38, line('Wren', 'Then the hospital. Saint will not wait.', 3.8)],
-    [3, [0, 2.1, -76], [0, 2.4, -73], [0, 1.4, -86], [0, 1.6, -86], 50, line('Ivaan', 'Neither will I.', 2.4)],
+    [3.4, [-1.2, 1.7, -78], [-0.6, 1.8, -79.4], [0, 1.4, -86], [0, 1.6, -86], 46, () => { P.ch.vel.set(0, 0, 0); say('Wren', 'Hospital first. Pell is waiting.', 3); }],
   ], () => { play('land', 0.6); api.finish(); }); put(0, 0, -83, 0); }
 
   // ================ every frame ================
@@ -266,7 +251,7 @@ export function makeLastCall(api) {
       if (M.phase === 'baths') bathStep(dt, p); else if (captives.length) captiveStep(dt);
       if (M.phase === 'seraph' && seraph.over) sheSurvives();
       if (M.phase === 'drain' && p.z < -82.6 && Math.abs(p.x) < 3.4 && p.y < 3 && !movie) leave();
-      if (!S.plan && p.y > 19 && M.phase !== 'riot') station(dt, 'plan', -15, 20, -84.9, 0, 'Hold to look at the plan', 'Looking', () => { S.plan = true; say('Wren', 'That is the city hospital. Pell is there. The drug lab is across the water.', 4.8); }, 'read'); }
+      if (!S.plan && p.y > 19 && M.phase !== 'riot') station(dt, 'plan', -15, 20, -84.9, 0, 'Hold to look at the plan', 'Looking', () => { S.plan = true; }, 'read'); }
     if (!M.film || M.phase === 'call') { gang.step(dt); brood.step(dt); turnStep(dt); } saint.step(dt, rdt); seraph.step(dt, rdt); crowd.step(dt, M.beat);
     fit.step(P.ch, id => S[id] ? 1 : work[id] || 0); rigs(); refs.bars.forEach((b, i) => { if (!b.on && b.g.position.y < 7.4) b.g.position.y = Math.min(7.4, b.g.position.y + dt * 1.8); });
     for (const o of fire) { o.t += dt; const k = 0.7 + 0.3 * Math.sin(o.t * 11 + o.ph) + 0.2 * Math.sin(o.t * 23); o.m.scale.set(1, k * Math.max(0.35, 1 - o.t / 120), 1); if (Math.random() < dt * 5 && Math.abs(p.y - 15) < 4) spray(o.m.position, { x: 0, y: 1, z: 0 }, 1, '#ffb060', { speed: 1.6, size: 0.035, life: 1, g: -1 }); }
@@ -296,10 +281,10 @@ export function makeLastCall(api) {
   M.objective = () => {
     const p = P.ch.pos, a = ABOUT[M.phase] || '', o = (short, goal, next = short) => ({ short: M.film ? '' : short, goal, next, text: a });
     if (M.phase === 'street') return o('Infiltrate Vesper', 'Shut down Saint\'s operation');
-    if (M.phase === 'club') { const g = 'Shut down the operation', done = S.halo || !S.music; if (M.turning) return o('Keep holding', g); return done ? o('Face Saint', g) : o('Sabotage the operation', g); }
+    if (M.phase === 'club') { const g = 'Shut down the operation', done = S.halo || !S.music; if (M.turning) return o('', g); return done ? o('Face Saint', g) : o('Sabotage the operation', g); }
     if (M.phase === 'saint') return o('Defeat Saint', 'Defeat Saint');
     if (M.phase === 'riot') return liftT > 0 ? o('Survive', 'Escape the club') : liftT < 0 ? o('Get to the lift', 'Escape the club') : o('Find a way out', 'Escape the club');
-    if (M.phase === 'baths') { const n = +S.boiler + +S.den, c = S.freed.filter(Boolean).length, g = c ? `Escape${c ? ` (${c} captives freed)` : ''}` : 'Escape the baths'; return M.turning ? o('Keep holding', g) : n > 1 ? o('Reach the drain', g) : o('Restore power', g); }
+    if (M.phase === 'baths') { const n = +S.boiler + +S.den, c = S.freed.filter(Boolean).length, g = c ? `Escape${c ? ` (${c} captives freed)` : ''}` : 'Escape the baths'; return M.turning ? o('', g) : n > 1 ? o('Reach the drain', g) : o('Restore power', g); }
     if (M.phase === 'seraph') return o('Free Seraphine', 'Free Seraphine'); if (M.phase === 'drain') return o('Escape', 'Escape'); return o('', '');
   };
   const all = t => [t, t, t];

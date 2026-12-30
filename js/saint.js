@@ -47,7 +47,7 @@ export function makeSaint(api, M, { HALL, TRUSSES, gang = M.gang }) {
   const serumCase = new THREE.Group(), caseBody = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.24, 0.12), new THREE.MeshLambertMaterial({ color: '#d8d0bd' })), caseHandle = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.015, 6, 12, Math.PI), new THREE.MeshLambertMaterial({ color: '#454b4f' }));
   caseHandle.position.y = 0.14; serumCase.add(caseBody, caseHandle); serumCase.position.set(0.38, 0.82, -0.05); serumCase.visible = false;
   api.FOE.saint = { hp: T.hp, look: lookOf('saint'), gun: 'drum', speed: 3, dmg: T.round, burst: [0, 0], gap: 1, rest: [9, 9], min: 6, max: 14, tough: true, noExec: true };
-  const talk = (key, t = 3, now = false) => { if (!now && quiet > 0) return; let l = pickOf(LINES[key]); if (l === lastLine) l = LINES[key][(LINES[key].indexOf(l) + 1) % LINES[key].length]; lastLine = l; say('Saint', l, t); quiet = rand(9, 14); };
+  const talk = (key, t = 3, now = false) => { if (!now && quiet > 0) return; let l = pickOf(LINES[key]); if (l === lastLine) l = LINES[key][(LINES[key].indexOf(l) + 1) % LINES[key].length]; lastLine = l; say('Saint', l, t); quiet = rand(18, 28); };
 
   // ---- lights that are his ----
   const pin = { p: new V(), r: 2.8, c: GOLD, k: 0 }, flash = { p: new V(0, 17.6, (HALL.z0 + HALL.z1) / 2), r: 34, c: WHITE, k: 0 }, spot = { p: new V(0, 20.4, -40), r: 24, c: WHITE, k: 0, dir: new V(0, -1, 0), cos: 0.985, at: new V(0, HALL.y, -40), on: false }, pinDot = softDot('#ffc46a', 0.5, 0.9); pinDot.visible = false; scene.add(pinDot);
