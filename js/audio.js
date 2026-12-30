@@ -22,7 +22,7 @@ export function startAudio() {
   ac = new A(); connectScore(ac, music = ac.createGain());
   out = ac.createGain(); out.gain.value = muted ? 0 : VOLUME;
   const filter = f => { const b = ac.createBiquadFilter(); b.type = 'lowpass'; b.frequency.value = f; b.connect(out); return b; };
-  lp = filter(18000); near = filter(18000); // near: what Cass does. It stays clearer than the world in slow motion.
+  lp = filter(18000); near = filter(18000); // near: what Ivaan does. It stays clearer than the world in slow motion.
   const c = ac.createDynamicsCompressor(), soft = ac.createWaveShaper(), curve = new Float32Array(2049);
   c.threshold.value = -9; c.knee.value = 6; c.ratio.value = 4; c.attack.value = 0.004; c.release.value = 0.12; // slow enough to let the front of a shot through
   for (let i = 0; i < 2049; i++) { const x = i / 1024 - 1, a = Math.abs(x); curve[i] = Math.sign(x) * (a < 0.6 ? a : 0.6 + 0.38 * Math.tanh((a - 0.6) / 0.38)); }
@@ -128,7 +128,7 @@ export function sting(n, rest = 0, vol = 1) {
   const [from, len, g0] = c.at[0], s = ac.createBufferSource(), g = ac.createGain(); s.buffer = c.b; g.gain.value = g0 * vol; s.connect(g); g.connect(lp); s.start(0, from, len); s.onended = () => { try { s.disconnect(); g.disconnect(); } catch {} };
 }
 let beat = 0;
-// Call every frame with the time since the last one, the speed of the world, and Cass's health from 0 to 1 while she plays.
+// Call every frame with the time since the last one, the speed of the world, and Ivaan's health from 0 to 1 while she plays.
 export function tickMusic(dt, ts, life = 1) {
   if (!ac) return; stepScore(dt, sound.scene, sound.heat, sound.edge, ts, sound.wall);
   if (life > 0 && life < 0.3 && (beat -= dt) <= 0) { beat = 0.7 + life; play('heart', 1.1 - life * 2); } // her own heart, faster as she fades

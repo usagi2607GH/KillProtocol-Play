@@ -1,4 +1,4 @@
-// Cass's long coat: six strips of cloth around the hips, three links each. They swing with gravity and air, lie on the thighs and shins,
+// Ivaan's long coat: six strips of cloth around the hips, three links each. They swing with gravity and air, lie on the thighs and shins,
 // and are sewn to their neighbours, except in front where the coat is open. The strips are laid out in sculpt/rig.py.
 import * as THREE from 'three';
 import { BONES, BIND } from './bodies.js';

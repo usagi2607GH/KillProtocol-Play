@@ -119,7 +119,7 @@ export function makeLock({ G, P, cam, foes, mission, inFight, inReach: strikeAt,
     if (ok) ok = f ? clearLine(P.ch.p[J.shR], onFoe() === f ? aimPt : L.low ? head(f) : chest(f), {}) : true; L.on = clamp(L.on + (ok ? dt : -dt), 0, rule.touch.settle + 0.1); mouse.auto = ok && L.on > rule.touch.settle; // it takes a moment to settle, and a slip off the target costs only as long as it lasts
   };
 
-  // Cover for the Cover button. Where the ordinary search only feels round Cass, this one looks further, and minds where the enemies are.
+  // Cover for the Cover button. Where the ordinary search only feels round Ivaan, this one looks further, and minds where the enemies are.
   function shelter(reach) {
     const c = P.ch.pos, from = foes().filter(f => !f.dead && f.state === 'fight' && f.ch.pos.distanceTo(c) < 30).sort((p, q) => p.ch.pos.distanceTo(c) - q.ch.pos.distanceTo(c)).slice(0, 3); if (!from.length) return null;
     const l = Math.hypot(stick.x, stick.y), ux = l > 0.3 ? (Math.cos(P.yaw) * stick.x + Math.sin(P.yaw) * stick.y) / l : 0, uz = l > 0.3 ? (-Math.sin(P.yaw) * stick.x + Math.cos(P.yaw) * stick.y) / l : 0; let best = null, bs = 1e9;

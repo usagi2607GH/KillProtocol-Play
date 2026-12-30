@@ -84,7 +84,7 @@ export function coverAt(at, d, reach) {
   const n = new V(h.ax === 0 ? h.s : 0, 0, h.ax === 2 ? h.s : 0), face = h.ax === 0 ? (h.s > 0 ? b.x1 : b.x0) : (h.s > 0 ? b.z1 : b.z0); return { t: h.t, n, low: top <= MOVE.coverLow, face, x: h.ax === 0 };
 }
 
-// P.plain: Cass before the implant, who cannot double jump, run along walls or dodge in the air. P.carry: walking speed with someone over the shoulder.
+// P.plain: Ivaan before the implant, who cannot double jump, run along walls or dodge in the air. P.carry: walking speed with someone over the shoulder.
 // fx: { play, dust, smashPane, shake }. m is the move stick, right and fw are camera axes.
 export function movePlayer(P, c, dt, m, right, fw, fx) {
   const n = Math.max(1, Math.ceil(dt / 0.012)); // short steps, so a slow frame never carries the player through a wall
@@ -112,7 +112,7 @@ function stepPlayer(P, c, dt, m, right, fw, fx) {
   // sprint: one press keeps it on until the player stops. Aiming only pauses it.
   if (P.idleT > 0 && len > 0.3 && (keys.ShiftLeft || keys.ShiftRight)) P.sprintTog = true;
   P.idleT = len < 0.2 ? P.idleT + dt : 0; if (P.idleT > M.sprintGrace) P.sprintTog = P.auto = false;
-  if (held.auto && padOn) { // controller option: push the stick all the way out, and once Cass is up to speed the sprint starts by itself
+  if (held.auto && padOn) { // controller option: push the stick all the way out, and once Ivaan is up to speed the sprint starts by itself
     const push = Math.hypot(padStick.x, padStick.y); P.autoT = push > 0.95 && P.mode === 'run' && !P.crouch && !mouse.aim && flat() > M.run * 0.8 ? Math.min(0.2, P.autoT + dt) : Math.max(0, P.autoT - dt * 2);
     if (P.autoT > 0.12 && !P.sprintTog) P.sprintTog = P.auto = true;
     P.easeT = P.auto && push < 0.55 ? (P.easeT || 0) + dt : 0; if (P.easeT > 0.25) { P.sprintTog = P.auto = false; P.autoT = 0; } // eased back on purpose, not a wobble

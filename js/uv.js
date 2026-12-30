@@ -1,4 +1,4 @@
-// Ultraviolet light: the lamp under Cass's gun, the flares, and the lamps that stand in the old baths. The turned burn in it, and cannot use what makes them more than human.
+// Ultraviolet light: the lamp under Ivaan's gun, the flares, and the lamps that stand in the old baths. The turned burn in it, and cannot use what makes them more than human.
 // at(p) says how strong it is at a point, from 0 to about 1.5. Every enemy with `turned` set gets that number in f.uv each frame; what it does to them is in brood.js and seraph.js.
 import * as THREE from 'three';
 import { raycast, clearLine } from './physics.js';

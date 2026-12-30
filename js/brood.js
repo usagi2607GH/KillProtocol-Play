@@ -1,5 +1,5 @@
 // The turned: people whose Halo woke up. They do not think like guards. Each one runs on its own brain here, through f.brain in game.js.
-//   thrall   the swarm: runs on all fours, circles, lunges, and gets back up      wisp    falls apart into red mist and comes together behind Cass
+//   thrall   the swarm: runs on all fours, circles, lunges, and gets back up      wisp    falls apart into red mist and comes together behind Ivaan
 //   siren    blind, hunts by ear, and her scream scrambles the implant            gorger  a wall of flesh that throws the dead and eats them
 // Ultraviolet is what they fear: f.uv, 0 to about 1.5, is how much of it falls on each of them. See uv.js.
 import * as THREE from 'three';
@@ -26,7 +26,7 @@ export const BROOD = {
     lunge: { from: 2.3, to: 5.2, tell: 0.46, air: 0.36, reach: 1.05, dmg: 13, down: 0.8 }, // how near and far it starts one, the warning, the flight, and how long it lies there after missing
     claw: { at: 1.75, dur: 0.62, reach: 1.75, dmg: 9, more: 0.5 }, rest: [0.7, 1.7], // a swing lands half way through dur
     rise: [5, 8], warn: 1.5, up: 1.55, lives: [1, 2], back: 0.7, // seconds before it gets up, how long it twitches first, how long getting up takes, how many times, and the share of its health it comes back with
-    temper: [6, 10], // how long the pack waits at the edge of a lamp before one of them runs in after Cass
+    temper: [6, 10], // how long the pack waits at the edge of a lamp before one of them runs in after Ivaan
   },
   wisp: { hp: 95, walk: 2.1, near: 6.5, far: 11, tell: 0.42, gather: 0.52, wind: 0.36, dmg: 18, reach: 2, solid: 1.5, rest: [1.6, 3], held: 1.8, speed: 13 }, // tell: coming apart. gather: the shape in the mist. solid: how long she has to stay in one piece after a strike
   siren: { hp: 120, walk: 1.05, seek: 2.6, ears: 1.25, breath: 1.1, wind: 1.25, reach: 13, call: 20, lock: 5, dmg: 6, stop: 34, rest: 7, claw: 14 }, // breath: how near she hears even someone who creeps. stop: the damage that breaks off a scream. lock: seconds without skills
@@ -88,7 +88,7 @@ export function makeBrood(api, M) {
   const seen = f => { if (f.type !== 'thrall' || now < screech) { voiced(f, f.type === 'wisp' ? 'wispvoice' : 'thrall', 0.8); return; } screech = now + 1.1; voiced(f, 'thrallscreech', 1, 44); }; // the first of a pack screams, the rest snarl
   const free = f => { f.ch.pose = null; f.ch.act = null; }, idle = f => { f.b.tok = false; free(f); set(f, f.type === 'thrall' ? 'hunt' : f.type === 'wisp' ? 'stalk' : f.type === 'siren' ? 'listen' : 'walk'); };
 
-  // ---- hitting Cass. Returns true if it landed ----
+  // ---- hitting Ivaan. Returns true if it landed ----
   K.strike = (from, dmg, dir, knock = 0) => {
     if (P.hp <= 0 || P.god || P.chain || P.exec || mercy > 0 || M.film || dodging(P)) return false; mercy = BROOD.mercy; api.hurtMe(dmg * harm(), from); if (P.hp <= 0) return true;
     if (knock) { api.resetMove(P); P.mode = 'fall'; P.vy = 2.6; P.ch.vel.set(dir.x * knock, 0, dir.z * knock); P.inv = 0.6; } else { P.ch.vel.x += dir.x * 2; P.ch.vel.z += dir.z * 2; }
@@ -117,7 +117,7 @@ export function makeBrood(api, M) {
   // ================ asleep, and what wakes them ================
   function wake(f, wait = 0) { const b = f.b; if (b.mode !== 'sleep') return; f.state = 'fight'; set(f, 'wake', wait + 0.75); b.wait = wait; b.stir = 0; b.known.copy(P.ch.pos); for (const o of list) if (o !== f && !o.dead && o.b.mode === 'sleep' && o.ch.pos.distanceTo(f.ch.pos) < 3.2) o.b.stir += 0.3; }
   K.wakeAll = (p, r) => { for (const f of list) if (!f.dead) { const d = f.ch.pos.distanceTo(p); if (d > r) continue; if (f.b.mode === 'sleep') wake(f, 0.15 + d * 0.06 + rand(0, 0.5)); else if (f.type !== 'siren') { f.state = 'fight'; f.b.known.copy(P.ch.pos); f.b.lost = 0; if (f.b.mode === 'prowl') idle(f); } } };
-  K.heard = (p, r) => { // every noise Cass makes. r is how far it carries
+  K.heard = (p, r) => { // every noise Ivaan makes. r is how far it carries
     if (r <= 0) return; for (const f of list) { if (f.dead) continue; const b = f.b, d = Math.hypot(f.ch.pos.x - p.x, f.ch.pos.z - p.z, (f.ch.pos.y - p.y) * 2);
       if (f.type === 'siren' && b.mode !== 'sleep') { if (d < r * S.ears) listen(f, p, d, r); continue; }
       const far = r * BROOD.sleep.step; if (d > far) continue; const k = 1 - d / far;
@@ -205,7 +205,7 @@ export function makeBrood(api, M) {
     c.pos.addScaledVector(c.vel, dt); apart(f);
   }
   function apart(f) { const c = f.ch, r = f.type === 'gorger' ? 1.1 : 0.72; for (const o of api.foes()) if (o !== f && !o.dead && o.ch.group.visible) { const x = c.pos.x - o.ch.pos.x, z = c.pos.z - o.ch.pos.z; if (x > r || x < -r || z > r || z < -r || Math.abs(o.ch.pos.y - c.pos.y) > 1.5) continue; const l = Math.hypot(x, z); if (l < r && l > 0.01) { c.pos.x += x / l * (r - l) * 0.5; c.pos.z += z / l * (r - l) * 0.5; } } }
-  function finish(f, dt, look = true) { // the end of every frame: stand on the floor, look at Cass, move the body
+  function finish(f, dt, look = true) { // the end of every frame: stand on the floor, look at Ivaan, move the body
     const b = f.b, c = f.ch; settle(c, dt); if ((b.step -= c.vel.length() * dt) < 0) { b.step = f.type === 'gorger' ? 1.1 : 1.7; if (c.vel.lengthSq() > 2) near('step', c.pos, f.type === 'gorger' ? 3 : 1.3, f.type === 'gorger' ? 26 : 17); }
     if (look && b.see) { tA.copy(P.ch.p[J.head]).sub(c.p[J.head]).normalize(); c.aim.lerp(tA, Math.min(1, dt * 9)).normalize(); } else c.aim.set(-Math.sin(c.yaw), 0, -Math.cos(c.yaw)); show(f, dt);
   }
@@ -245,7 +245,7 @@ export function makeBrood(api, M) {
   const MODES = { thrall, wisp, siren, gorger };
   // ================ the thrall ================
   const lands = (x, y, z) => { const i = nearestOpen(x, z, y); if (i < 0) return null; const q = cellPos(i); return Math.abs(q.y - y) < 0.9 && !lampAt(q) ? q : null; };
-  function dropDown(f) { // Cass is on a storey below, and there is nothing but air between them
+  function dropDown(f) { // Ivaan is on a storey below, and there is nothing but air between them
     const b = f.b, c = f.ch, a = b.ang; for (const r of [3.2, 2.2, 4.4]) for (const s of [0, 1.3, -1.3, 2.6]) { const q = lands(P.ch.pos.x + Math.sin(a + s) * r, P.ch.pos.y, P.ch.pos.z + Math.cos(a + s) * r); if (!q || Math.hypot(q.x - c.pos.x, q.z - c.pos.z) > 12.5 || !clearLine(tA.copy(c.pos).setY(c.pos.y + 1.7), tB.set(q.x, q.y + 1, q.z), { glass: true })) continue;
       b.from.copy(c.pos); b.to.set(q.x, q.y, q.z); set(f, 'leap', 0.5 + b.from.distanceTo(b.to) * 0.045); b.leapT = rand(3, 6); sound('thrall', f, 1.1, 40); near('swing', c.pos, 1.2, 30); return true; } b.leapT = 0.7; return false;
   }
@@ -257,7 +257,7 @@ export function makeBrood(api, M) {
       const can = b.see && b.cool <= 0 && !safe && tokens() < (K.tokens ?? BROOD.tokens) && P.hp > 0 && !P.exec;
       if (can && level && b.flat < C.at) { b.tok = true; b.n = Math.random() < C.more ? 2 : 1; b.hand = Math.random() < 0.5 ? 0 : 1; c.pose = null; set(f, 'claw', C.dur); sound('thrall', f, 0.7, 22); return thrall(f, dt); }
       if (can && b.flat > L.from && b.flat < L.to && b.dy < 2.6 && b.dy > -1.3 && (b.clear || b.dy > 0.5)) { b.tok = true; set(f, 'coil', L.tell); sound('thrall', f, 1, 30); return thrall(f, dt); }
-      // no opening: go round, a little further out than an arm reaches. Everyone keeps to their own side of Cass
+      // no opening: go round, a little further out than an arm reaches. Everyone keeps to their own side of Ivaan
       b.ang = wrap(b.ang + b.side * dt * (b.flat < 6 ? 0.75 : 0.1)); const ring_ = b.cool > 0 || tokens() >= (K.tokens ?? BROOD.tokens) || safe, r = safe ? lamp.r * 0.82 + 0.8 : ring_ ? 3.3 : 1.1, k = clamp((b.flat - r) / 7, 0, 1), cx = safe ? lamp.p.x : me.x, cz = safe ? lamp.p.z : me.z, a = Math.atan2(c.pos.x - cx, c.pos.z - cz);
       if (b.see && b.clear && (b.flat < 13 || safe)) { const w = a + clamp(wrap(b.ang - a), -0.9, 0.9) * (ring_ ? 1 : 0.35 + 0.65 * k), x = cx + Math.sin(w) * r, z = cz + Math.cos(w) * r, l = Math.hypot(x - c.pos.x, z - c.pos.z), slow = l < 1.6 && ring_ ? 0.45 : 1; if (l > 0.4) toward(f, x, me.y, z, T.run * slow, true); if (Math.random() < dt * 0.35) b.side *= -1; }
       else toward(f, b.known.x, b.known.y, b.known.z, T.run, b.clear); // paths are only looked for when a wall is in the way
@@ -277,7 +277,7 @@ export function makeBrood(api, M) {
   }
 
   // ================ the wisp ================
-  function behind(out, yaw = P.yaw) { // a place at Cass's back where there is room to stand
+  function behind(out, yaw = P.yaw) { // a place at Ivaan's back where there is room to stand
     const me = P.ch.pos; for (const r of [1.9, 2.5]) for (const a of [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4]) { const x = me.x + Math.sin(yaw + a) * r, z = me.z + Math.cos(yaw + a) * r, i = cellAt(x, z, me.y); if (!isOpen(i)) continue; const q = cellPos(i); if (Math.abs(q.y - me.y) > 0.6 || !clearLine(P.ch.p[J.chest], tA.set(x, q.y + 1.2, z), { glass: true })) continue; return out.set(x, q.y, z); } return null;
   }
   K.behind = behind;

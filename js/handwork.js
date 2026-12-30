@@ -1,5 +1,5 @@
-// What Cass's body does while a button is held at something: levers, bars, cables, a call button. lastcall.js says what and how far along it is (c.work), game.js calls handwork() after the body is posed.
-// Every place is measured from where Cass stands: right, up from the floor, and forward. All of it follows how far the job has come, so letting go and starting again carries on from the same place.
+// What Ivaan's body does while a button is held at something: levers, bars, cables, a call button. lastcall.js says what and how far along it is (c.work), game.js calls handwork() after the body is posed.
+// Every place is measured from where Ivaan stands: right, up from the floor, and forward. All of it follows how far the job has come, so letting go and starting again carries on from the same place.
 import * as THREE from 'three';
 import { J, ik, UARM, FARM } from './character.js';
 import { clip } from './clips.js';
@@ -53,7 +53,7 @@ export function handwork(c, dt) {
   c.hang(); return true;
 }
 
-// ---- the things themselves: two levers, a call button, and the cable in Cass's hand ----
+// ---- the things themselves: two levers, a call button, and the cable in Ivaan's hand ----
 export function makeFittings(scene) {
   const g = new THREE.Group(), steel = new THREE.MeshLambertMaterial({ color: '#7d878c' }), red = new THREE.MeshLambertMaterial({ color: '#c4342a' }), black = new THREE.MeshLambertMaterial({ color: '#16161c' }), amber = new THREE.MeshBasicMaterial({ color: '#ffb84a' }); scene.add(g);
   const box = (p, x, y, z, w, h, d, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); p.add(b); return b; }, levers = {};

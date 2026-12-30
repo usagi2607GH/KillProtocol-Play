@@ -155,7 +155,7 @@ function save(cp) {
   const at = P.ch.pos; G.cp = cp; const s = { level: L.id, cp, at: [at.x, at.y, at.z, P.yaw], bags: P.bags, m: M?.snap(), perks: [...P.perks], skills: [...P.skills], meds: P.meds, w: P.w, guns: JSON.parse(JSON.stringify(P.guns)), kills: G.kills, heads: G.heads, deaths: G.deaths, clock: G.clock };
   Object.assign(s, { tier: rule.id, hp: Math.min(P.maxHp, P.hp + P.healing), charge: P.charge, silent: G.silent, alarms: G.alarms, taken: G.taken, got: [...G.got] }); if (L.id === 'vesper') saved2 = s; else if (inStory()) savedP = s; else saved = s; keepSave();
 }
-let savedP = null, saved2 = null; const inStory = () => L.id === 'flats' || L.id === 'years', cur = () => L.id === 'vesper' ? saved2 : inStory() ? savedP : saved; // the prologue and The List share a save of their own, so playing them never touches a run of Night 1
+let savedP = null, saved2 = null; const inStory = () => L.id === 'flats' || L.id === 'years', cur = () => L.id === 'vesper' ? saved2 : inStory() ? savedP : saved; // the prologue and The List share a save of their own, so playing them never touches a run of Mission 1
 const keepSave = () => { try { localStorage.setItem(L.id === 'vesper' ? 'killprotocol-l2' : inStory() ? 'killprotocol-p' : 'killprotocol-l1', JSON.stringify(cur())); } catch {} };
 export function load(s) {
   setTier(s.tier); M?.doc.clear(); useLevel(scene, s.level); const CP = L.cp; P.plain = L.id === 'flats' || L.id === 'years' && (s.m?.phase || 'ward') === 'ward'; P.carry = 0; P.choke = 0; P.lamp = false; document.body.classList.toggle('plain', P.plain); hushed(); fade(0);
@@ -177,7 +177,7 @@ export function load(s) {
   SKILL.echo.have = !!G.horde; SKILL.slow.have = !P.plain;
    clearInput(); lockOn.reset(); lockOn.free = false; setSlow(1); sound.heat = sound.edge = 0;
 }
-const SKINS = { cass: 'Cass', noir: 'Noir', phantom: 'Phantom', ronin: 'Ronin', viper: 'Viper' };
+const SKINS = { cass: 'Ivaan', noir: 'Noir', phantom: 'Phantom', ronin: 'Ronin', viper: 'Viper' };
 let lastcall = null, mission = null, prologue = null, names = null, after = null; // after: a jump to another part, made before the next frame
 const opts = { size: 1, hints: true, dot: false, auto: true, follow: true, tier: 'normal', skin: 'cass', quality: 'auto', perf: false }; // size, hints and dot are set in the pause menu, tier and skin in the main menu
 const fresh = () => ({ level: 'tower', tier: opts.tier, cp: 0, perks: [], skills: [], meds: 1, w: 'pistol', guns: newGuns() });
@@ -222,7 +222,7 @@ function foeStep(f, dt) {
   const c = f.ch, prey = M?.prey(f), me = prey || target(f), d = f.d;
   if (f.type === 'lind') { M.doc.foe(dt); return; } if (f.actor) return; // the level moves this one
   if (f.dead) { c.stepRag(dt); return; }
-  if (f.exec) { f.exec.t = Math.max(0, P.exec?.t ?? 1); c.victim = f.exec; c.aimW += (0 - c.aimW) * Math.min(1, dt * 14); c.animate(dt); return; } // held by Cass
+  if (f.exec) { f.exec.t = Math.max(0, P.exec?.t ?? 1); c.victim = f.exec; c.aimW += (0 - c.aimW) * Math.min(1, dt * 14); c.animate(dt); return; } // held by Ivaan
   if (f.brain?.(dt)) return; // someone with a mind of their own: brood.js, gang.js, saint.js and seraph.js
   c.vel.set(0, 0, 0); f.fooled -= dt; f.pain = Math.max(0, f.pain - dt * 45);
   const dx = me.pos.x - c.pos.x, dz = me.pos.z - c.pos.z, dist = L.world ? Math.hypot(dx, dz, (me.pos.y - c.pos.y) * 0.9) : Math.hypot(dx, dz), room = rooms[f.room];
@@ -654,7 +654,7 @@ function actions() {
     if (a === 'pause') { pause(); break; } if (M?.film?.skip && ['jump', 'use', 'cast', 'roll'].includes(a)) { M.film.skip(); pressed.clear(); break; } if (P.hp <= 0 || M?.film) continue; if (a === 'quest') { quest(); break; }
     if (M?.turning && a !== 'roll' && a !== 'heal') continue; if (P.inject > 0 && !['roll', 'jump', 'crouch'].includes(a)) continue; // both hands are busy
     if (P.carry && a !== 'use' || P.plain && /^(pick|k\d|cast)/.test(a)) continue; // someone on the shoulder. No implant yet, so no skills
-    if (a === 'jump') P.jumpBuf = 0.16; else if (a === 'roll') P.rollBuf = 0.22; else if (a === 'crouch') { P.crBuf = 0.2; P.snap = thumbs() ? lockOn.cover : null; } else if (a === 'letgo') lockOn.drop(); else if (a === 'sprint') { P.sprintTog = true; P.idleT = Math.min(P.idleT, -0.35); } // stays on until Cass stops
+    if (a === 'jump') P.jumpBuf = 0.16; else if (a === 'roll') P.rollBuf = 0.22; else if (a === 'crouch') { P.crBuf = 0.2; P.snap = thumbs() ? lockOn.cover : null; } else if (a === 'letgo') lockOn.drop(); else if (a === 'sprint') { P.sprintTog = true; P.idleT = Math.min(P.idleT, -0.35); } // stays on until Ivaan stops
     else if (a.startsWith('pick') && SKILLS[a[4] - 1]) pick(SKILLS[a[4] - 1].id); else if (a === 'cast') cast(); else if (a[0] === 'k' && SKILLS[a[1] - 1]) ready(SKILLS[a[1] - 1].id); else if (a === 'reload') startReload();
     else if (a === 'heal') { if (P.meds > 0 && P.hp < P.maxHp && P.healing <= 0) { if (rule.inject) { if (busy(P) || P.strike || P.chain || P.exec) continue; M?.stop(); P.reload = 0; P.ready = P.quickCast = null; P.inject = rule.inject; play('cloth'); } else { P.meds--; P.healing = TUNE.heal; play('heal'); } } }
     else if (a === 'w1') gunSwap('pistol'); else if (a === 'w2') gunSwap('smg'); else if (a === 'w3') gunSwap('shotgun'); else if (a === 'next' || a === 'prev') { const h = RACK.filter(w => P.guns[w].have), i = h.indexOf(P.w); gunSwap(h[(i + (a === 'next' ? 1 : h.length - 1)) % h.length]); }
@@ -762,7 +762,7 @@ function pause() { if (G.state !== 'play') return; G.state = 'pause'; document.e
 // The whole mission: the goal, the next step and how it works. The game waits meanwhile, as in the pause menu.
 function quest() {
   const o = G.horde ? { goal: 'Survive', next: objective(), text: 'Waves of guards come from all sides, and each is bigger than the last. Between waves you get a medkit, ammunition and full charge.' } : M.objective(); G.state = 'pause'; document.exitPointerLock?.(); show('pause', false);
-  $('qphase').textContent = (G.horde ? 'Horde mode' : M.title || 'Night 1: Before Sunrise') + (rule.rated ? ', Challenging' : ''); if (rule.rated && !P.plain) o.text += '\n\n' + (G.horde ? HARD.horde : HARD.level); for (const k of ['goal', 'next', 'text']) { $('q' + k).textContent = o[k] || ''; $('q' + k).hidden = !o[k]; } $('quest').classList.toggle('long', rule.rated); show('quest', true); $('quest').scrollTop = 0; $('qgo').focus({ preventScroll: true });
+  $('qphase').textContent = (G.horde ? 'Horde mode' : M.title || 'Mission 1: Before Sunrise') + (rule.rated ? ', Challenging' : ''); if (rule.rated && !P.plain) o.text += '\n\n' + (G.horde ? HARD.horde : HARD.level); for (const k of ['goal', 'next', 'text']) { $('q' + k).textContent = o[k] || ''; $('q' + k).hidden = !o[k]; } $('quest').classList.toggle('long', rule.rated); show('quest', true); $('quest').scrollTop = 0; $('qgo').focus({ preventScroll: true });
 }
 addEventListener('keydown', e => { if (!$('quest').hidden && ['Tab', 'Escape'].includes(e.code)) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) resume(); } }, { capture: true });
 const HARD = {
@@ -806,7 +806,7 @@ const rankKey = () => L.id === 'vesper' ? 'killprotocol-rank2' : 'killprotocol-r
 function rating() { // only for a whole run on Challenging
   $('rank').hidden = !rule.rated; $('rankwhy').textContent = ''; if (!rule.rated) return; const n = rate(G), b = bestRank(); $('rank').textContent = `Rating: ${RANKS[n]}${n > b ? '. Your best yet' : `. Best: ${RANKS[b]}`}`; $('rankwhy').textContent = `Silent kills ${G.silent}   Alarms ${G.alarms}   Damage taken ${Math.round(G.taken)}`; if (n > b) try { localStorage.setItem(rankKey(), n); } catch {}
 }
-function finish() { if (G.state !== 'play') return; document.exitPointerLock?.(); for (const e of ['hud', 'touch']) show(e, false); G.state = 'end'; const t = Math.round(G.clock); rating(); cardAt = performance.now(); const two = L.id === 'vesper', n = two ? M.freed?.() : 0; $('endt').textContent = two ? 'Night 2: Last Call complete' : 'Night 1: Before Sunrise complete'; $('onward').hidden = two; $('stats').textContent = `Time ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}   Kills ${G.kills}   Headshots ${G.heads}   Deaths ${G.deaths}${two ? `   Captives freed ${n} of 3` : ''}`; show('end', true); $(two ? 'again' : 'onward').focus(); if (two) saved2 = null; else saved = null; try { localStorage.removeItem(two ? 'killprotocol-l2' : 'killprotocol-l1'); } catch {} }
+function finish() { if (G.state !== 'play') return; document.exitPointerLock?.(); for (const e of ['hud', 'touch']) show(e, false); G.state = 'end'; const t = Math.round(G.clock); rating(); cardAt = performance.now(); const two = L.id === 'vesper', n = two ? M.freed?.() : 0; $('endt').textContent = two ? 'Mission 2: Last Call complete' : 'Mission 1: Before Sunrise complete'; $('onward').hidden = two; $('stats').textContent = `Time ${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}   Kills ${G.kills}   Headshots ${G.heads}   Deaths ${G.deaths}${two ? `   Captives freed ${n} of 3` : ''}`; show('end', true); $(two ? 'again' : 'onward').focus(); if (two) saved2 = null; else saved = null; try { localStorage.removeItem(two ? 'killprotocol-l2' : 'killprotocol-l1'); } catch {} }
 try { saved = JSON.parse(localStorage.getItem('killprotocol-l1')); if (!saved || saved.level !== 'tower' || !(saved.cp < 6) || !saved.guns) saved = null; } catch { saved = null; }
 try { saved2 = JSON.parse(localStorage.getItem('killprotocol-l2')); if (!saved2 || saved2.level !== 'vesper' || !(saved2.cp > 0 && saved2.cp < 9) || !saved2.guns) saved2 = null; } catch { saved2 = null; }
 try { savedP = JSON.parse(localStorage.getItem('killprotocol-p')); if (!savedP || !['flats', 'years'].includes(savedP.level) || !(savedP.cp > 0 && savedP.cp < 6) || !savedP.guns) savedP = null; } catch { savedP = null; }
@@ -820,7 +820,7 @@ for (const i of ['sens', 'hudsize']) { const e = $(i), drag = q => { if (!view.t
 // The tier is picked in the main menu and stays with the run. It can be lowered from the pause menu, never raised.
 function showTier() {
   for (const b of $('tier').children) b.setAttribute('aria-checked', b.dataset.tier === opts.tier); const b = bestRank(); $('tiertext').textContent = TIERS[opts.tier].text + (opts.tier === 'hard' && b >= 0 ? ` Best rating: ${RANKS[b]}.` : '');
-  const kept = [['contp', 'sub-p', savedP, savedP?.level === 'years' ? 'Saved in The List' : 'Saved'], ['cont', 'sub-m', saved?.cp > 0 && saved, 'Night 1, saved'], ['cont2', 'sub-n', saved2, 'Night 2, saved']], last = kept.findLast(k => k[2]); // the furthest save is the red button, or else the prologue
+  const kept = [['contp', 'sub-p', savedP, savedP?.level === 'years' ? 'Saved in The List' : 'Saved'], ['cont', 'sub-m', saved?.cp > 0 && saved, 'Mission 1, saved'], ['cont2', 'sub-n', saved2, 'Mission 2, saved']], last = kept.findLast(k => k[2]); // the furthest save is the red button, or else the prologue
   for (const [id, sub, q, text] of kept) { $(id).hidden = !q; $(id).classList.toggle('main', last?.[0] === id); $(sub).dataset.t ||= $(sub).textContent; $(sub).textContent = q ? text + (q.tier === 'hard' ? ' on Challenging' : '') : $(sub).dataset.t; }
   $('prolog').classList.toggle('main', !last);
 }

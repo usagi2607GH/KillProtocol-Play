@@ -36,7 +36,7 @@ export const lookOf = k => bodies.hasLook?.(k) ? k : STANDIN[k]; // the finished
 export function makeLegs(api) {
   const { P } = api, a = new V(), b = new V(), eye = new V();
   const L = { a, b };
-  L.prey = f => f.fooled > 0 ? api.decoy?.() || null : P.ch; // who they think they are fighting: Cass, or his decoy
+  L.prey = f => f.fooled > 0 ? api.decoy?.() || null : P.ch; // who they think they are fighting: Ivaan, or his decoy
   L.turn = (c, yaw, rate, dt) => { c.yaw = wrap(c.yaw + clamp(wrap(yaw - c.yaw), -rate * dt, rate * dt)); };
   L.toward = (c, p) => Math.atan2(c.pos.x - p.x, c.pos.z - p.z);
   L.ahead = (c, p) => { const x = p.x - c.pos.x, z = p.z - c.pos.z; return (-Math.sin(c.yaw) * x - Math.cos(c.yaw) * z) / (Math.hypot(x, z) || 1); };
@@ -57,7 +57,7 @@ export function makeLegs(api) {
     pushOut(c.pos, r, 1.7); const g = groundAt(c.pos.x, c.pos.z, c.pos.y); c.pos.y = g > c.pos.y ? Math.min(g, c.pos.y + dt * 6) : Math.max(g, c.pos.y - dt * 9);
   };
   L.safe = () => P.hp <= 0 || P.inv > 0 || P.god || P.mode === 'roll' || P.dash > 0 || !!P.chain || !!P.exec;
-  // A blow that lands on Cass. push throws him back, unless it is 0. True if it landed.
+  // A blow that lands on Ivaan. push throws him back, unless it is 0. True if it landed.
   L.strike = (from, dmg, push = 0, up = 2.6) => {
     if (L.safe()) return false; api.hurtMe(dmg, from); if (P.hp <= 0 || !push) return true;
     b.copy(P.ch.pos).sub(from).setY(0); if (b.lengthSq() < 1e-4) b.set(0, 0, 1); b.normalize(); api.resetMove(P); P.mode = 'fall'; P.vy = up; P.ch.vel.set(b.x * push, 0, b.z * push); P.inv = 0.6; return true;
@@ -66,7 +66,7 @@ export function makeLegs(api) {
     const c = f.ch, from = clearLine(c.p[J.shR], c.muzzle, {}) ? c.muzzle : c.p[J.shR]; c.recoil = 1; api.fire(from, dir, spread, dmg, false, speed); muzzle(c.muzzle, dir, 1.1); api.near(sound, c.pos, 0.8, 40);
   };
   L.aimAt = (c, p, dt, rate = 12) => { a.copy(p).sub(c.p[J.shR]).normalize(); c.aim.lerp(a, Math.min(1, dt * rate)).normalize(); };
-  // A place on the same floor that sees Cass, between two distances from him and not where he already is.
+  // A place on the same floor that sees Ivaan, between two distances from him and not where he already is.
   L.vantage = (c, near, far, from = 4, out = eye) => {
     const me = P.ch.pos; let best = -1e9; for (let i = 0; i < 18; i++) {
       const r = rand(from, from + 11), q = rand(0, 6.283), n = cellAt(c.pos.x + Math.cos(q) * r, c.pos.z + Math.sin(q) * r, c.pos.y); if (!isOpen(n)) continue; const p = cellPos(n), d = Math.hypot(p.x - me.x, p.z - me.z); if (Math.abs(p.y - c.pos.y) > 1 || d < near || d > far) continue;

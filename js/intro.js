@@ -1,4 +1,4 @@
-// The opening of Night 1: the same night, Lindqvist's tower, the ride up the cable, and the leap onto the balcony, where play begins.
+// The opening of Mission 1: the same night, Lindqvist's tower, the ride up the cable, and the leap onto the balcony, where play begins.
 // It only moves the camera, the player's body and the trolley. Nothing in the level runs meanwhile, so a skipped intro and a watched one start the same game.
 import * as THREE from 'three';
 import { refs, L, updateLevel } from './level.js';
@@ -26,15 +26,15 @@ export function makeIntro({ P, cam, mission, foes, light, gameCam, done }) {
   const place = rain => { const s = mission().sound; s.rain = rain; s.wind = rain; s.city = rain; s.hum = rain < 0.5 ? 0.15 : 0; s.siren = 0; };
 
   const SHOTS = [
-    { for: INTRO.roof, set() { words('Night 1', 'Before Sunrise'); setRain(L.rain, true); place(1); const c = P.ch; c.group.visible = true; c.pos.set(2.8, -7, 44.4); c.yaw = c.a.face = 0; c.mode = 'run'; trolley(0.985); }, step(u, dt) {
+    { for: INTRO.roof, set() { words('Mission 1', 'Before Sunrise'); setRain(L.rain, true); place(1); const c = P.ch; c.group.visible = true; c.pos.set(2.8, -7, 44.4); c.yaw = c.a.face = 0; c.mode = 'run'; trolley(0.985); }, step(u, dt) {
       const c = P.ch, h = clamp((u - INTRO.reach) / 0.35, 0, 1), go = Math.max(0, u - INTRO.reach - 0.35); tell(u > 0.9 && u < INTRO.roof - 0.5);
       once('grab', INTRO.reach, () => play('cloth')); once('pull', INTRO.reach + 0.35, () => { play('clang', 0.4); zip = play('zip', 0.7); });
       trolley(0.985 - 2.6 * go * go / LONG); if (h > 0) { tB.copy(tA); tB.y -= HANG; tB.z += 0.1; c.pos.lerpVectors(hop.set(2.8, -7, 44.4), tB, h * h * (3 - 2 * h)); hangFrom(c, dt); } else { c.vel.set(0, 0, 0); c.animate(dt); }
-      once('wren', 0.7, () => say('Wren', 'Lindqvist\'s research is in the office. Get the key, find the files, and get out.', 3.6));
+      once('wren', 0.7, () => say('Wren', 'Lindqvist\'s research is in the office. Get the key, find the files, and get out. This is a live mission, Ivaan. No simulation.', 4.2));
       const k = u / INTRO.roof; at.set(mix(1.1, 1.7, k), mix(-6.45, -5.9, k), mix(48.3, 47.3, k)); look.set(mix(0.6, 1.2, k), mix(-0.9, 0.2, k), 20); aim(54);
     } },
     { for: INTRO.target, set() { words('Research, floor 66', 'Dr. Lindqvist'); setRain(null); place(0.06); doc = mission().doc.f; doc.ch.yaw = doc.ch.a.face = 0; P.ch.group.visible = false; P.ch.pos.set(0, 10, -50); /* the shadows are those of the player's storey */ }, step(u, dt) {
-      once('cass', 0.2, () => say('Cass', 'And if he is infected?', 1.4)); once('wren2', 1.7, () => say('Wren', 'Then do not let him touch you.', 1.8)); tell(u > 0.7 && u < INTRO.target - 0.3); const c = doc.ch; c.vel.set(0, 0, 0); c.yaw = mix(0, PI, ramp(1.1, 2.3, u)); c.aim.set(-Math.sin(c.yaw), 0, -Math.cos(c.yaw)); c.animate(dt);
+      once('ivaan', 0.2, () => say('Ivaan', 'And if he is changed?', 1.4)); once('wren2', 1.7, () => say('Wren', 'Then do not let him touch you. His blood carries the drug.', 2.4)); tell(u > 0.7 && u < INTRO.target - 0.3); const c = doc.ch; c.vel.set(0, 0, 0); c.yaw = mix(0, PI, ramp(1.1, 2.3, u)); c.aim.set(-Math.sin(c.yaw), 0, -Math.cos(c.yaw)); c.animate(dt);
       const k = u / INTRO.target; at.set(mix(-1.5, -0.9, k), mix(11.75, 11.6, k), mix(-50.4, -52.6, k)); look.set(0.1, 11.35, -58.9); aim(36);
     } },
     { for: INTRO.ride, set() { homeDoc(); setRain(L.rain, true); place(1); P.ch.group.visible = true; P.ch.a.face = 0; zip = play('zip', 1); }, step(u, dt) {

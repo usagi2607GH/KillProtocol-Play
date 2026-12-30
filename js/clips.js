@@ -1,4 +1,4 @@
-// Cass's moves as keyframes. Each key lists only the joints it poses, and every joint gets its own smooth curve through its keys.
+// Ivaan's moves as keyframes. Each key lists only the joints it poses, and every joint gets its own smooth curve through its keys.
 // Angles are in degrees, see the signs at the top of rig.js. fL and fR are feet on the floor: [right, forward, lift, heel raise, toes out, knee out].
 import { AT, SIZE, plant } from './rig.js';
 
@@ -137,7 +137,7 @@ export const CORK = clip([
   { t: 0.5, pel: [0, 0, 0], sp: [-2, 0, 6], ch: [-6, 0, 8], nk: [-10, 0, 0], hd: [-28, 0, 0], aR: [38, 0, 56, 112], aL: [32, 0, 56, 112], lL: [10, 2, -4, 30, -46, 0, 0], lR: [-8, 1, -4, 10, -48, 0, 0], body: [74, 0, -210] },
   { t: 0.74, pel: [2, 0, 0], sp: [0, 0, 0], ch: [-4, 0, 0], nk: [-10, 0, 0], hd: [-24, 0, 0], aR: [6, 62, 10, 50], aL: [10, 66, 10, 46], lL: [30, 6, -4, 52, -30, 0, 0], lR: [4, 5, -4, 40, -36, 0, 0], body: [52, 0, -328], cu: [-0.8, 0.8] },
   { t: 1, pel: [10, 0, 2], sp: [8, 0, 0], ch: [6, 0, 0], nk: [-4, 0, 0], hd: [-6, 0, 0], aR: [-26, 56, 0, 48], aL: [30, 56, 8, 50], lL: [48, 9, -6, 58, -8, 0, 0], lR: [8, 8, -6, 54, -24, 0, 0], body: [6, 0, -360] }]);
-// Dodge roll: dive over the right shoulder, ball up on the back, one leg reaches through and pulls Cass back up into a run.
+// Dodge roll: dive over the right shoulder, ball up on the back, one leg reaches through and pulls Ivaan back up into a run.
 export const ROLL = clip([
   { t: 0, pel: [26, 0, 0], sp: [22, 0, 6], ch: [18, 0, 10], nk: [6, 0, 0], hd: [6, 0, 0], aR: [66, 16, 16, 46], aL: [96, 20, 10, 32], wL: [0, -30, 0], lL: [62, 6, -4, 96, -6, 0, 0], lR: [18, 5, -4, 58, -20, 0, 0], body: [14, 0, 0], cu: [-0.8, 0.8] },
   { t: 0.2, pel: [18, 0, 0], sp: [34, 0, 8], ch: [30, 0, 16], nk: [26, -8, 0], hd: [26, -8, 0], aR: [58, 12, 30, 84], aL: [84, 22, 16, 60], lL: [74, 7, -4, 78, -20, 0, 0], lR: [36, 6, -4, 40, -34, 0, 0], body: [92, 10, 0] },

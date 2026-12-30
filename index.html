@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Kill Protocol: Last Light</title>
-<meta name="claude:search" content="Kill Protocol: Last Light, a playable 3D third-person rescue shooter in the browser. During one quarantined night, Cass Arden fights through Calder to rescue civilians, recover a cure, and stop Saint before sunrise. Includes a prologue, five short missions and two full levels, plus a horde mode. Plays with keyboard and mouse, a controller, or touch with lock-on aiming.">
+<meta name="claude:search" content="Kill Protocol, a playable 3D third-person shooter in the browser. Ivaan Hawke, a veteran operative rebuilt by the Company, fights through the city to eliminate anomalies created by a new drug. Includes a training prologue, five evaluation missions and two full missions, plus a horde mode. Plays with keyboard and mouse, a controller, or touch with lock-on aiming.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@600;800;900&family=Sofia+Sans:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="css/game.css">
@@ -58,13 +58,13 @@
   <header><h1>KillProtocol</h1><button id="helpbtn" class="quiet">Controls</button></header>
   <div id="modes">
     <div class="mission" role="group" aria-labelledby="lbl-p"><span class="mname"><small id="sub-p">One night before sunrise</small><b id="lbl-p">The Fire</b></span><button id="contp" class="cont" hidden>Continue</button><button id="prolog">Start</button></div>
-    <div class="mission" role="group" aria-labelledby="lbl-m"><span class="mname"><small id="sub-m">Night 1</small><b id="lbl-m">Before Sunrise</b></span><button id="cont" class="cont" hidden>Continue</button><button id="start">Start</button></div>
-    <div class="mission" role="group" aria-labelledby="lbl-n"><span class="mname"><small id="sub-n">Night 2</small><b id="lbl-n">Last Call</b></span><button id="cont2" class="cont" hidden>Continue</button><button id="start2">Start</button></div>
+    <div class="mission" role="group" aria-labelledby="lbl-m"><span class="mname"><small id="sub-m">Mission 1</small><b id="lbl-m">Before Sunrise</b></span><button id="cont" class="cont" hidden>Continue</button><button id="start">Start</button></div>
+    <div class="mission" role="group" aria-labelledby="lbl-n"><span class="mname"><small id="sub-n">Mission 2</small><b id="lbl-n">Last Call</b></span><button id="cont2" class="cont" hidden>Continue</button><button id="start2">Start</button></div>
     <div class="mission" role="group" aria-labelledby="lbl-h"><span class="mname"><small id="sub-h">Endless waves</small><b id="lbl-h">Horde mode</b></span><button id="horde">Start</button></div>
   </div>
   <div id="setup">
     <span class="mlbl" id="lbl-d">Difficulty</span><div id="tierrow"><div id="tier" role="radiogroup" aria-labelledby="lbl-d"><button role="radio" data-tier="normal">Normal</button><button role="radio" data-tier="hard">Challenging</button></div><p id="tiertext"></p></div>
-    <span class="mlbl" id="lbl-o">Operative</span><div id="skin" role="radiogroup" aria-labelledby="lbl-o"><button role="radio" data-skin="cass">Cass</button><button role="radio" data-skin="noir">Noir</button><button role="radio" data-skin="phantom">Phantom</button><button role="radio" data-skin="ronin">Ronin</button><button role="radio" data-skin="viper">Viper</button></div>
+    <span class="mlbl" id="lbl-o">Operative</span><div id="skin" role="radiogroup" aria-labelledby="lbl-o"><button role="radio" data-skin="cass">Ivaan</button><button role="radio" data-skin="noir">Noir</button><button role="radio" data-skin="phantom">Phantom</button><button role="radio" data-skin="ronin">Ronin</button><button role="radio" data-skin="viper">Viper</button></div>
   </div>
 </main>
 <section id="help" class="card wide" hidden aria-labelledby="helpt"><h2 id="helpt">Controls</h2>
@@ -76,7 +76,7 @@
 <section id="quest" class="card" hidden><small id="qphase"></small><h2 id="qgoal"></h2><p id="qnext"></p><p id="qtext"></p><button id="qgo" class="main">Back to the game</button></section>
 <section id="dead" class="card" hidden><h2>You died</h2><p id="dtext"></p><button id="retry" class="main">Try again</button><button id="dquit">Main menu</button></section>
 <section id="station" class="card wide" hidden><h2 id="stitle"></h2><p id="sskill"></p><div id="perks"></div></section>
-<section id="end" class="card wide" hidden><h2 id="endt">Night 1: Before Sunrise complete</h2><b id="rank" hidden></b><p id="rankwhy"></p><p id="stats"></p><button id="onward" class="main">Next: Night 2: Last Call</button><button id="again">Play again</button><button id="equit">Main menu</button></section>
+<section id="end" class="card wide" hidden><h2 id="endt">Mission 1: Before Sunrise complete</h2><b id="rank" hidden></b><p id="rankwhy"></p><p id="stats"></p><button id="onward" class="main">Next: Mission 2: Last Call</button><button id="again">Play again</button><button id="equit">Main menu</button></section>
 <div id="load">Loading the level</div>
 <script type="module" src="js/game.js"></script>
 </body></html>

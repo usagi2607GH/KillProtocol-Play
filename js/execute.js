@@ -1,6 +1,6 @@
-// Knife executions: Cass and the victim move as a pair. Both clips run on the same clock, t from 0 to 1.
+// Knife executions: Ivaan and the victim move as a pair. Both clips run on the same clock, t from 0 to 1.
 // Key format of the clips: see clips.js. In knife and grab, each key is [t, joint, right, up, forward, then where the blade points].
-// Positions are offsets from a joint of the victim, or from Cass's own hips ('self'), in the direction Cass faces.
+// Positions are offsets from a joint of the victim, or from Ivaan's own hips ('self'), in the direction Ivaan faces.
 import { clip } from './clips.js';
 
 const READY = { hip: [0, -0.12, 0], pel: [12, 0, 4], sp: [10, 0, 2], ch: [8, 0, 2], nk: [-6, 0, -2], hd: [-10, 0, -4], aL: [10, 20, 20, 70], aR: [36, 18, 24, 60], fL: [-0.14, 0.12, 0, 0, 8, 12], fR: [0.16, -0.16, 0, 16, 24, 16], cu: [1, -0.3] };

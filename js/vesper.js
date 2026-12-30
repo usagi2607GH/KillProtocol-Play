@@ -38,7 +38,7 @@ export const placeOf = p => p.z > FRONT + 0.2 && p.y > 8 ? 'street' : p.y > 19.4
 export function env(_, m, p) { return { dir: DOWN, ...ENV[p ? placeOf(p) : 'street'], ...m?.view }; }
 export const glows = [];
 export const lit = () => glows;
-export const mood = m => { const c = m.deep; return { amb: m.amb ?? (c ? 0.27 : 0.42), gain: m.gain ?? (c ? 1.75 : 1.7), dim: 1 }; }; // m.deep: Cass is under the club
+export const mood = m => { const c = m.deep; return { amb: m.amb ?? (c ? 0.27 : 0.42), gain: m.gain ?? (c ? 1.75 : 1.7), dim: 1 }; }; // m.deep: Ivaan is under the club
 export const sunFrom = () => null;
 
 export function build(k) {

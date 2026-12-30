@@ -1,4 +1,4 @@
-// Cass's skeleton. A pose is a flat list of joint angles in degrees, so poses can be keyed, blended and added like curves in an animation tool.
+// Ivaan's skeleton. A pose is a flat list of joint angles in degrees, so poses can be keyed, blended and added like curves in an animation tool.
 // solve() turns a pose into joint positions and rotations. reachArm() and reachLeg() then adjust a limb so a hand or foot meets a point.
 //
 // Signs, for either side of the body:

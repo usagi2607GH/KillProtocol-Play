@@ -30,7 +30,7 @@ export function stepScore(dt, scene, heat, edge, ts, wall = 0) {
   }
   now = scene;
 }
-// Where the music is as Cass hears it: beat from 0 to 1 within the beat, n the beat of the bar, bar the bar of the loop. Null while nothing with a beat is playing.
+// Where the music is as Ivaan hears it: beat from 0 to 1 within the beat, n the beat of the bar, bar the bar of the loop. Null while nothing with a beat is playing.
 const pulse = { beat: 0, n: 0, bar: 0 };
 export function beatNow() {
   const it = on[now], b = MORE.BEAT[now]; if (!it || !b) return null; const len = SCORE[now].len, p = (it.pos - (ac.outputLatency || 0) + len) % len * b.bpm / 60;

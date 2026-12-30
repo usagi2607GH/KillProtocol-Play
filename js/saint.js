@@ -1,7 +1,7 @@
-// Saint, who owns Vesper and sells Halo. BOSS 1, in the hall over the dance floor. He is polite throughout.
+// Saint, who owns Vesper and sells the drug. BOSS 1, in the hall over the dance floor. He is polite throughout.
 //   1  The host: he walks, with bouncers in front of him, and the drum gun plays the beat: three volleys and a rest. Every fourth bar he sweeps the whole room at chest height
-//   2  The show: the lights go down. He runs between the gallery and the floor, his gold pin the only thing that gives him away, and a follow spot looks for Cass. In the spot he does not miss. The bass drop is a ring along the floor
-//   3  The last dose: he drinks Halo and comes in close
+//   2  The show: the lights go down. He runs between the gallery and the floor, his gold pin the only thing that gives him away, and a follow spot looks for Ivaan. In the spot he does not miss. The bass drop is a ring along the floor
+//   3  The last dose: he drinks the drug and comes in close
 // What the player did before the fight counts: with M.noMusic there is no bass drop and he loses the beat, with M.noHalo there is nothing to drink and he is an old man with a heavy gun.
 // A lighting rig shot down on him floors him, once for each rig. Enough damage in a short time does too, and then the knife can reach him.
 import * as THREE from 'three';
@@ -23,7 +23,7 @@ export const SAINT = {
   bpm: 124, lost: 92, round: 5, volley: 4, gap: 0.05, spread: 0.045, // the tempo, his own without the music, damage of a round, rounds on a beat, and how true they fly
   sweep: { every: 4, arc: 0.85, rounds: 26, high: 1.42 }, // bars between sweeps, radians to each side, and how high it goes: anyone lower is under it
   walk: 2.3, run: 8.6, near: 7, far: 13, hold: [6.5, 9.5], hurt: 130, // his speeds, the distance he likes, seconds in one place in the dark, and the damage that moves him on
-  spot: { speed: 4.5, r: 1.6, lit: 0.025, wide: 0.12 }, // the follow spot: metres a second, how wide, and the spread of his fire when Cass stands in it and when not
+  spot: { speed: 4.5, r: 1.6, lit: 0.025, wide: 0.12 }, // the follow spot: metres a second, how wide, and the spread of his fire when Ivaan stands in it and when not
   drop: { every: 6, speed: 9.5, dmg: 16, push: 5, over: 0.5 }, // bars between bass drops, and how fast the ring runs, what it costs, and how high to be over it
   close: { speed: 6.4, slow: 4.7, blow: [13, 13, 22], reach: 2.15, rest: 0.95 },
   rush: { tell: 0.55, speed: 13, far: 10, dmg: 22, push: 7.5, rest: 0.85, cd: [3.4, 5.4], daze: 2.2 },
@@ -38,7 +38,7 @@ const LINES = {
   close: ['Pardon me.', 'Do hold still.'], tired: ['One moment. My knees.'],
   truss: ['That was imported.'], stun: ['How embarrassing.'],
   hit: ['People are staring.'], mute: ['You turned off my music. Do you know what silence costs?'],
-  end: ['This is not over. I have a bridge to catch.'],
+  end: ['This is not over. They will come for me.'],
 };
 
 export function makeSaint(api, M, { HALL, TRUSSES, gang = M.gang }) {
@@ -88,7 +88,7 @@ const l = { host: { amb: 0.5, gain: 1.75, rim: { c: '#ffd9a0', k: 0.45 }, view: 
     api.FOE.saint.look = lookOf('saint'); f = S.foe = api.spawn('saint', p.x, p.z, 0, null, true, Math.atan2(p.x - P.ch.pos.x, p.z - P.ch.pos.z), p.y); f.ch.a.style = STYLES.saint; f.voice = { hurt: 'sainthurt', gap: 2.2 }; f.hp = hp; f.maxHp = T.hp; Object.assign(f, { nonlethal: true, noExec: true, open: false, reel: 0, brace: 0, painT: 1e9, mode: 'host', mt: 0, mT: 1, left: 0, cool: 0, cd: 1.5, rushT: 2, fanT: 5, slamT: 6, perch: null, took: 0, lostT: 0, state: 'fight' });
     f.brain = dt => { mind(dt); return true; }; f.onHurt = hurt; f.onDefeat = () => escape(); bt.bars = 0;
   }
-  // Someone from the gang comes in by whichever door Cass cannot see.
+  // Someone from the gang comes in by whichever door Ivaan cannot see.
   function send(kind, o = {}) {
     if (!gang) return null; let b = null, bs = -1e9; for (const [x, z] of [[0, -20], [-19, -20], [19, -20], [-18, -56.5], [18, -56.5]]) { tA.set(x, HALL.y + 1.4, z); const s = tA.distanceTo(P.ch.pos) + (clearLine(tA, P.ch.p[J.head], {}) ? -40 : 0) - men.filter(m => !m.dead && Math.hypot(m.ch.pos.x - x, m.ch.pos.z - z) < 1.5).length * 9 + Math.random() * 6; if (s > bs) { bs = s; b = [x, z]; } }
     const m = gang.spawn(kind, b[0], HALL.y, b[1], { awake: true, ...o }); men.push(m); return m;
@@ -192,7 +192,7 @@ const l = { host: { amb: 0.5, gain: 1.75, rim: { c: '#ffd9a0', k: 0.45 }, view: 
       if (f.rushT <= 0 && lvl && dist > 3.4 && dist < 12) { tA.set(c.pos.x, c.pos.y + 0.8, c.pos.z); tB.set((p.x - c.pos.x) / dist, 0, (p.z - c.pos.z) / dist); if (!raycast(tA, tB, dist - 0.4, { glass: true, rail: true })?.box) { f.rushT = rand(...R.cd) * (tired ? 1.5 : 1); start('wind', R.tell * (tired ? 1.35 : 1), DIVE); near('growl', c.pos, 1, 50); return; } }
       if (f.fanT <= 0 && dist > 4.5) { f.fanT = rand(5, 8); start('fan', 1.5); f.side = Math.random() < 0.5 ? 1 : -1; near('mag', c.pos, 1, 40); }
     },
-    blow(dt, { c, p, dist, lvl }) { // each lands at 0.55 of the way. Until 0.42 he turns with Cass, and then he is committed
+    blow(dt, { c, p, dist, lvl }) { // each lands at 0.55 of the way. Until 0.42 he turns with Ivaan, and then he is committed
       const t = c.act.t = 1 - Math.max(0, f.mt) / f.mT, n = f.kind, C = T.close; down(dt); L.turn(c, L.toward(c, p), t < 0.42 ? 9 : 1.2, dt); if (t > 0.36 && t < 0.56) c.vel.set(-Math.sin(c.yaw), 0, -Math.cos(c.yaw)).multiplyScalar(dist > 1.1 ? 6 : 0.5);
       if (!f.done && t >= 0.55) { f.done = true; if (n === 2) { near('slam2', c.pos, 0.9, 40); G.shake = Math.max(G.shake, 0.3); ring(tA.copy(c.pos).add(tB.set(-Math.sin(c.yaw), 0, -Math.cos(c.yaw))), 1.6, '#ff4060'); } if (dist < C.reach && lvl && L.ahead(c, p) > 0.35 && L.prey(f) === P.ch && L.strike(c.pos, C.blow[n] * (M.noHalo ? 0.8 : 1) * rule.doc, S.phase < 3 ? 6 : n === 2 ? 8 : 0)) { api.play(n === 2 ? 'kick' : 'punch', 1.2); G.stop = Math.max(G.stop, 0.05); if (n === 2) f.combo.length = 1; } }
       if (f.mt <= 0) { f.combo.shift(); if (S.phase === 3 && f.combo.length && dist < 4.5 && P.hp > 0) { blow(); return; } c.act = null; f.cd = S.phase === 3 ? C.rest * (M.noHalo ? 1.6 : 1) : 1.6; f.mode = S.phase === 3 ? 'stalk' : S.phase === 2 ? 'show' : 'host'; if (S.phase === 2) f.mt = 0; }

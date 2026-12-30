@@ -1,4 +1,4 @@
-// Close combat: a four-hit combo. The poses are in clips.js (Cass) and crew.js (whoever is struck).
+// Close combat: a four-hit combo. The poses are in clips.js (Ivaan) and crew.js (whoever is struck).
 import * as THREE from 'three';
 import { J } from './character.js';
 import { clearLine } from './physics.js';

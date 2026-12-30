@@ -38,7 +38,7 @@ const COATS = new Set(['cass', 'noir', 'ronin']);
 export function makeBody(look, group, k = 1) {
   const own = LEADS.has(look) ? glow.clone() : glow; // the implant light changes with the charge meter
   const mesh = new THREE.SkinnedMesh(geometry(look), [skin, own]), m = {};
-  const names = COATS.has(look) ? BONES : BONES.slice(0, PLAIN); // only Cass, Noir and Ronin wear the 6-strip long coat
+  const names = COATS.has(look) ? BONES : BONES.slice(0, PLAIN); // only Ivaan, Noir and Ronin wear the 6-strip long coat
   const bones = names.map(name => { const o = m[name] = new THREE.Bone(); o.name = name; o.scale.setScalar(k); group.add(o); return o; });
   mesh.bind(new THREE.Skeleton(bones, inverses.slice(0, bones.length)), new THREE.Matrix4());
   mesh.castShadow = true; mesh.boundingSphere = new THREE.Sphere(new V(), 1.5 * k); group.add(mesh);

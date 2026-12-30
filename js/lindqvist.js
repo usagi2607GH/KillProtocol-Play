@@ -1,5 +1,5 @@
-// Dr. Lindqvist: the target, the body that is not there, and the thing that hunts the player through the tower.
-// While he hunts he cannot be hurt: bullets slow him, blood distracts him, sunlight turns him back, and he hears more than he sees.
+// Dr. Lindqvist: the chemist behind the drug, the body that is not there, and the thing that hunts the player through the tower.
+// While he hunts he cannot be hurt: bullets slow him, blood distracts him, sunlight weakens him, and he hears more than he sees.
 // He only loses the player by sight or distance. In the last fight he has a health bar, keeps to the dark and is weak in the sun. See FIGHT.
 import * as THREE from 'three';
 import { lambert } from './mood.js';

@@ -8,7 +8,7 @@ export const TIERS = {
     refill: 100, kill: 16, skilled: 16, silent: 16, silentCd: 0, medEvery: 0, chainCd: 22, // charge comes back by itself up to this much; charge for a kill, for a headshot or execution, and for one nobody noticed; what a silent kill takes off Killchain; how many silent kills for an injector
     dodge: 0, knee: 0, armor: 1, exec: 900, // Dr. Lindqvist: charge for dodging his charge and for dropping him to a knee, damage that gets through in the dark, and what an execution takes
     keepHealth: false, clean: false, rated: false,
-    touch: { range: 34, track: 13, lead: 0.9, settle: 0.12, lose: 1.4, next: true, head: true, cover: 3.4 }, // help on a touch screen, for lockon.js: how far a lock reaches, how fast the view follows and how much of their running it makes up for, seconds on target before it fires by itself, seconds out of sight before it lets go, whether it moves on after a kill and stays on the head, and how far Cass runs to cover
+    touch: { range: 34, track: 13, lead: 0.9, settle: 0.12, lose: 1.4, next: true, head: true, cover: 3.4 }, // help on a touch screen, for lockon.js: how far a lock reaches, how fast the view follows and how much of their running it makes up for, seconds on target before it fires by itself, seconds out of sight before it lets go, whether it moves on after a kill and stays on the head, and how far Ivaan runs to cover
   },
   hard: {
     id: 'hard', name: 'Challenging', text: 'A few hits kill you. Silent kills, headshots and executions earn your charge.',

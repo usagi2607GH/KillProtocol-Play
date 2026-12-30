@@ -1,5 +1,5 @@
 // Plays everyone's moves. Each frame: pick the move from what the character is doing, read its keyframes, ease out of the last pose, then
-// put hands and feet on the things they touch. Keyframes: clips.js (Cass, and the walk and run everyone shares) and crew.js (the others). Skeleton: rig.js.
+// put hands and feet on the things they touch. Keyframes: clips.js (Ivaan, and the walk and run everyone shares) and crew.js (the others). Skeleton: rig.js.
 import * as THREE from 'three';
 import { AT, SIZE, ANGLE, pose, Rig, plant, ballOf, handAlong, lookAlong, BALL, ANKLE } from './rig.js';
 import { read, flipSides, GAIT, COMBAT, IDLE, AIM_IDLE, CROUCH, CREEP, SLIDE, HIDE, LAND, JUMP, KNOCK, FLIP, CORK, ROLL, VAULT, CLIMB, WALL, STRIKES, REACH } from './clips.js';
@@ -73,7 +73,7 @@ function holdFeet(a, P, t, g, w) { // while a foot carries weight it stays where
     const o = i ? AT.lR : AT.lL; for (let j = 0; j < 7; j++) P[o + j] = mix(P[o + j], S[o + j], on);
   }
 }
-// Legs with the gun up: the feet travel along whichever way Cass moves, while the hips turn only part of the way.
+// Legs with the gun up: the feet travel along whichever way Ivaan moves, while the hips turn only part of the way.
 const strideUp = (sp, a, th) => (mix(0.9, 1.7, clamp(sp / 3.3, 0, 1)) + 0.65 * clamp((sp - 3.3) / 1.2, 0, 1)) * (a.style ? 1 - 0.36 * Math.abs(Math.sin(th)) : 1); // shorter steps sideways
 function combatFeet(a, P, sp, th, t) {
   const len = strideUp(sp, a, th), duty = mix(0.55, 0.42, clamp((sp - 3.3) / 1.2, 0, 1)), hy = a.hipYaw, dx = -Math.sin(th), dz = Math.cos(th);
@@ -124,7 +124,7 @@ function ground(c, a, P, dt, sp) {
   holdFeet(a, P, a.gait, { len: fg.len, duty: fg.duty, z0: fg.z0 }, go * (1 - w) * (1 - cr));
 }
 
-const CARRY = [[0.15, -0.34, 0.19], [-0.72, 0.5, 0.42]]; // Cass: across the body, muzzle up
+const CARRY = [[0.15, -0.34, 0.19], [-0.72, 0.5, 0.42]]; // Ivaan: across the body, muzzle up
 const F = new V(), R = new V(), q0 = new Q(), q1 = new Q(), v0 = new V(), v1 = new V(), v2 = new V(), v3 = new V(), pole = new V(), sc = new V(), gd = new V();
 
 const SHAKE = [['pel', 1, 1.6, 0.8], ['sp', 0, 2, 1.1], ['ch', 1, 2.2, 0.9], ['nk', 0, 3, 1.3], ['hd', 1, 4, 1], ['hd', 2, 4, 1.2], ['aL', 0, 4, 1.1], ['aL', 1, 4, 0.9], ['aR', 0, 4, 1.2], ['aR', 1, 4, 1], ['lL', 3, 2, 1], ['lR', 3, 2, 1.1]].map(([g, i, m, f]) => [AT[g] + i, m, f]);
@@ -301,7 +301,7 @@ function finish(c, a, r, dt) {
   if (c.weapon) { const g = c.gun, h = m.hdR.quaternion; X.set(1, 0, 0).applyQuaternion(h); Y.set(0, 0, -1).applyQuaternion(h); Z.set(0, 1, 0).applyQuaternion(h); g.quaternion.setFromRotationMatrix(M.makeBasis(X, Y, Z)); g.position.set(-0.022, -0.043, -0.031).multiplyScalar(k).applyQuaternion(h).add(p[J.haR]); c.muzzle.copy(g.position).addScaledVector(Z, -muzzleLen[c.weapon] * k).addScaledVector(Y, 0.035); }
   const s = c.strike, b = s?.blade; if (b) { b.visible = a.state === 'strike' && s.i === 3 && s.t > s.dur * 0.06 && s.t < s.dur * 0.92; if (b.visible) { const h = m.hdL.quaternion; T.set(0, -0.45, -0.9).applyQuaternion(h).normalize(); b.quaternion.setFromUnitVectors(Z.set(0, 0, 1), T); b.position.set(0.02, -0.07, 0).applyQuaternion(h).add(p[J.haL]).addScaledVector(T, 0.03); } }
   const x = c.exec, kn = x?.blade; if (kn) { kn.visible = a.state === 'exec' && x.t > 0.06 && x.t < 0.97; kn.scale.set(1, 1, 0.66); if (kn.visible) { const h = m.hdL.quaternion; T.set(0, -0.45, -0.9).applyQuaternion(h).normalize(); kn.quaternion.setFromUnitVectors(Z.set(0, 0, 1), T); kn.position.set(0.02, -0.07, 0).applyQuaternion(h).add(p[J.haL]).addScaledVector(T, 0.03); } } else if (b) b.scale.set(1, 1, 1);
-  // how fast each joint moves, so a killed Cass keeps the momentum
+  // how fast each joint moves, so a killed Ivaan keeps the momentum
   if (a.prev) for (let i = 0; i < 15; i++) a.jv[i].copy(p[i]).sub(a.prev[i]).divideScalar(dt).clampLength(0, 9); else { a.prev = p.map(q => q.clone()); a.jv = p.map(() => new V()); } for (let i = 0; i < 15; i++) a.prev[i].copy(p[i]);
   c.body.boundingSphere.center.copy(r.pel);
 }

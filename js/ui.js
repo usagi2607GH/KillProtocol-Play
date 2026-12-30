@@ -1,5 +1,5 @@
 // The in-game HUD. The objective is top left, hints are bottom left and everything about the player is bottom right,
-// dimmed when nothing is happening. Only the crosshair and its hit marks use the middle. The shapes come from the implant on Cass's back.
+// dimmed when nothing is happening. Only the crosshair and its hit marks use the middle. The shapes come from the implant on Ivaan's back.
 import { mouse, held } from './input.js';
 import { SKILLS } from './skills.js';
 import { NAMES, cap } from './glyph.js';
@@ -35,7 +35,7 @@ const restart = e => { e.classList.remove('go'); void e.getBoundingClientRect();
 
 const magMax = { pistol: 12, smg: 30, shotgun: 6, magnum: 6, drum: 60, flare: 1 };
 
-// ---- the implant: one triangle, like the one on Cass's back --------------------------------
+// ---- the implant: one triangle, like the one on Ivaan's back --------------------------------
 // The frame is health in twelve marks, filling from the tip up the left side and round. The thin line inside is charge and the number is ammo.
 // The skills are four small triangles against its left side, in the places of the buttons that pick them: left, top, bottom, right.
 const S = 116, T = S * 0.866, X = 78, Y = 30, G = 5.8, OX = X - G, H = S / 2; // the big triangle, and the top corner of the small ones

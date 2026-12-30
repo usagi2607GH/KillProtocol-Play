@@ -1,8 +1,8 @@
-// Seraphine, the voice of Vesper: boss 2, in the drained basin. Saint wired her voice into the speakers. She is not cruel, she is starving, and she does not act willingly.
-//   1 the hunt   she keeps to the dark under the deck, comes out of it in one long glide, and sings thralls up from the floor
-//   2 the mist   red mist fills the basin and there are many of her, going round Cass in a waltz. Only one of them sings, and only that one bleeds
+// Seraphine, the voice of Vesper: boss 2, in the drained basin. Saint wired her voice into the speakers. She was changed by the drug, and she does not act willingly.
+//   1 the hunt   she keeps to the dark under the deck, comes out of it in one long glide, and sings the changed up from the floor
+//   2 the mist   red mist fills the basin and there are many of her, going round Ivaan in a waltz. Only one of them sings, and only that one bleeds
 //   3 the hunger the song is gone. She runs on all fours, and the light no longer frightens her
-// The six old sun lamps are the answer to all three: enough ultraviolet holds her still, open to the blade. She will break a lamp that Cass hides in.
+// The six old sun lamps are the answer to all three: enough ultraviolet holds her still, open to the blade. She will break a lamp that Ivaan hides in.
 // Every attack has a warning before it and can be dodged. While M.film runs she only stands there; the films are in lastcall.js.
 import * as THREE from 'three';
 import { raycast, clearLine, cellAt, isOpen, cellPos, nearestOpen, groundAt, pushOut } from './physics.js';
@@ -27,7 +27,7 @@ export const SERAPH = {
   rest: [[1, 1.9], [1.5, 2.3], [0.45, 0.9]], walk: 4.6, run: 8.3,
   mist: { n: 5, ring: 7, turn: 0.32, dmg: 16, find: 240, refill: 5.5, fresh: 17 }, // the others: how many, how far out they walk and how fast they go round, what one of them costs, the damage that singles her out, and how long until there are new ones
   scream: { every: [15, 21], tell: 1.05, stop: 200, reach: 11, lock: 4, dmg: 6 }, // the third phase: locks the skills, like a siren's
-  lamp: { r: 4.7, on: 6.5, wait: [14, 13, 11], lean: 2.3, tell: 1.05, stop: 170, keep: 2 }, // on and recharging, how long Cass can stand in the light before she does something about it, the warning before a lamp breaks, the damage that saves it, and how many never break
+  lamp: { r: 4.7, on: 6.5, wait: [14, 13, 11], lean: 2.3, tell: 1.05, stop: 170, keep: 2 }, // on and recharging, how long Ivaan can stand in the light before she does something about it, the warning before a lamp breaks, the damage that saves it, and how many never break
 };
 const LINES = {
   one: ['Your implant is loud.', 'Stay out of the light.', 'He told me to sing, so I sing.'], song: ['This is the part where everybody gets up.'],
@@ -110,7 +110,7 @@ export function makeSeraph(api, M, { BASIN, SUNLAMPS }) {
 
   // ================ places ================
   const DARK = []; for (const s of [-1, 1]) for (let z = BASIN.z0 - 3; z > BASIN.z1; z -= 4) DARK.push([s * (BASIN.x + 2.7), z]);
-  function spot(min, max, out = new V(), sight = true) { // somewhere to stand round Cass, on the floor Cass is on
+  function spot(min, max, out = new V(), sight = true) { // somewhere to stand round Ivaan, on the floor Ivaan is on
     const me = P.ch.pos; for (let i = 0; i < 26; i++) { const a = rand(0, 6.283), r = rand(min, max) * (i > 16 ? 0.6 : 1), x = me.x + Math.sin(a) * r, z = me.z + Math.cos(a) * r, n = cellAt(x, z, me.y); if (!isOpen(n)) continue; const q = cellPos(n); if (Math.abs(q.y - me.y) > 0.7 || lampOver(q) || sight && !clearLine(P.ch.p[J.chest], tA.set(q.x, q.y + 1.2, q.z), { glass: true })) continue; return out.set(q.x, q.y, q.z); }
     const n = nearestOpen(me.x, me.z, me.y); if (n >= 0) { const q = cellPos(n); return out.set(q.x, q.y, q.z); } return out.copy(f.ch.pos);
   }
@@ -140,7 +140,7 @@ export function makeSeraph(api, M, { BASIN, SUNLAMPS }) {
     if (!b.done && k >= 0.5) { b.done = true; sound('swing', c, 1.3, 24); if (b.flat < E.reach && Math.abs(b.dy) < 1.4 && (-Math.sin(c.yaw) * b.dx - Math.cos(c.yaw) * b.dz) / b.flat > 0.3 && B().strike(c.pos, by(E.dmg), tC.set(b.dx / b.flat, 0, b.dz / b.flat), b.n <= 1 ? 4.5 : 0)) play('slash', 0.8); }
     B().finish(f, dt); if (b.t > 0) return; if (--b.n > 0 && b.flat < 4) { const n = b.n; b.hand = 1 - b.hand; go(f, 'sweep', by(E.dur)); b.n = n; } else { c.act = null; go(f, 'after', ph === 2 ? 0.55 : 0.5); b.n = 0; }
   }
-  function leapStep(dt) { // up, and down on the place where Cass was going to be
+  function leapStep(dt) { // up, and down on the place where Ivaan was going to be
     const b = f.b, c = f.ch, E = D.leap; b.t -= dt; if (!b.fly) { pose(f, POUNCE, 0.4 * Math.min(1, prog(b) * 1.3), 0.6); b.glow = 2; c.vel.set(0, 0, 0); faceTo(c, home(c), 14, dt); B().finish(f, dt); if (b.t > 0) return; const me = P.ch.pos, d = Math.hypot(me.x - c.pos.x, me.z - c.pos.z), t = E.air + d * 0.02; tA.set(me.x + P.ch.vel.x * t * 0.5, me.y, me.z + P.ch.vel.z * t * 0.5); const h = raycast(tC.copy(me).setY(me.y + 0.8), tB.copy(tA).sub(me).setY(0).normalize(), tA.distanceTo(me) + 0.4, { glass: true, rail: true }); if (h) tA.copy(me); b.from.copy(c.pos); b.to.set(tA.x, groundAt(tA.x, tA.z, me.y + 0.3), tA.z); b.fly = true; b.t = b.t0 = t; ring(b.to, E.reach, '#c0392b'); sound('swing', c, 1.6, 40); sound('thrall', c, 1.1, 40); return; }
     const k = prog(b); c.pos.lerpVectors(b.from, b.to, k); c.pos.y += Math.sin(Math.PI * k) * (1.5 + Math.max(0, b.to.y - b.from.y) * 0.4); c.yaw = Math.atan2(b.from.x - b.to.x, b.from.z - b.to.z); c.vel.set(0, 0, 0); pose(f, POUNCE, 0.4 + 0.42 * k, 0.4); B().show(f, dt); if (b.t > 0) return;
     c.pos.copy(b.to); pushOut(c.pos, 0.34, 1.6); sound('slam2', c, 1, 44); ring(c.pos, E.reach, '#ff8a66'); spray(c.pos, { x: 0, y: 0.7, z: 0 }, 20, '#8d8078', { speed: 3.6, spread: 1, size: 0.06, life: 0.6 }); G.shake = Math.max(G.shake, 0.35); rumble(0.7, 160); tC.copy(P.ch.pos).sub(c.pos); if (Math.abs(tC.y) < 0.6 && tC.setY(0).length() < E.reach) B().strike(c.pos, E.dmg, tC.normalize(), 6.5); go(f, 'after', E.rest); leapT = rand(2.6, 4.2);
@@ -153,7 +153,7 @@ export function makeSeraph(api, M, { BASIN, SUNLAMPS }) {
     const b = f.b, c = f.ch, k = prog(b), E = D.song; b.t -= dt; c.pose = null; act(f, SING, (now * 0.5) % 1); b.glow = 1.2; c.vel.set(0, 0, 0); faceTo(c, home(c), 3, dt); B().finish(f, dt); if ((note -= dt) <= 0) { note = 0.62; ring(c.pos, 2.2 + 3 * k, '#ff6a8a'); B().haze.puff(c.p[J.head], '#c02a44', { n: 3, spread: 0.2, s: 0.5, T: 1.2, a: 0.35, up: 0.7 }); }
     if (b.t > 0) return; let n = E.raise + (rule.id === 'hard' ? 1 : 0); for (const p of [0, 1, 2]) { if (n-- <= 0 || B().alive() >= E.most) break; spot(5.5, 10, tC, false); const t = B().spawn('thrall', tC.x, tC.y, tC.z, { asleep: 'lie', lives: 0 }); t.b.stir = 1; B().haze.puff(t.ch.pos, '#5a0710', { n: 6, spread: 0.6, s: 1, T: 1.2 }); } B().wakeAll(c.pos, 40); G.shake = Math.max(G.shake, 0.2); songT = rand(...E.every); b.cool = 1; c.act = null; go(f, 'stalk'); b.goal = null;
   }
-  function spiteStep(dt) { // Cass has stood in the light too long: she screams at the lamp until the glass gives
+  function spiteStep(dt) { // Ivaan has stood in the light too long: she screams at the lamp until the glass gives
     const b = f.b, c = f.ch, l = b.lamp, k = prog(b); b.t -= dt; if (!l || l.on <= 0 || l.broken) { c.act = null; b.cool = 0.5; go(f, 'stalk'); return; } act(f, SHRIEK, Math.min(1, k * 1.0)); b.glow = 1.6; c.vel.set(0, 0, 0); faceTo(c, home(c, l.uv.p), 9, dt); if (k < 0.5 && Math.random() < dt * 30) spray(l.uv.p, { x: 0, y: -1, z: 0 }, 1, '#d9c6ff', { speed: 2, size: 0.03, life: 0.4 }); B().finish(f, dt, false);
     if (!b.done && k >= 0.5) { b.done = true; sound('siren', c, 1, 60); ring(c.pos, 3, '#ff6a8a'); near('sparks', l.uv.p, 1.2, 50); near('glass', l.uv.p, 1.1, 50); spray(l.uv.p, { x: 0, y: -0.6, z: 0 }, 34, '#e6d8ff', { speed: 4.5, spread: 1, size: 0.035, life: 0.8 }); G.shake = Math.max(G.shake, 0.25); if (S.lamps.filter(q => !q.broken).length > D.lamp.keep) { wreck(l); api.toast('She broke the lamp'); } else { l.on = 0; l.wait = by(D.lamp.wait) * 0.7; api.toast('The lamp has tripped'); } talk('lamp'); lean = 0; }
     if (b.t <= 0) { c.act = null; b.cool = rand(0.5, 1); go(f, 'stalk'); b.goal = null; }
@@ -195,7 +195,7 @@ export function makeSeraph(api, M, { BASIN, SUNLAMPS }) {
   };
   function free() { const b = f.b; bare(f); f.open = false; f.noExec = true; b.brace = Math.max(b.brace, by(D.uv.brace)); b.burn = 0; b.cool = b.slain ? 1.6 : 0.9; b.slain = false; if (f.hp <= f.floor + 0.5) { go(f, 'stalk'); return; } if (ph === 1) waltz(); else travel(f, ph === 2 ? spot(6, 9, tC) : shadow(tC), 'stalk'); }
   const far = b => b.lost > 2.4 || b.flat > 21 || Math.abs(b.dy) > 1.6 && Math.abs(b.dy) < 30 && b.lost > 0.8 || b.stuck > 3;
-  function angered(dt) { // Cass stays in the light of a lamp
+  function angered(dt) { // Ivaan stays in the light of a lamp
     const l = lampOver(P.ch.pos), b = f.b; if (!l) { lean = Math.max(0, lean - dt * 0.4); return false; } lean += dt; if (lean < D.lamp.lean || b.cool > 0 || f.b.flat > 16 || !b.see) return false; lean = D.lamp.lean - 1.6; if (++leanN % 2) { b.brave = 2.5; dash(f, by(D.dash.tell)); return true; } b.lamp = l; bare(f); go(f, 'spite', D.lamp.tell / 0.5); sound('seraphcry', f.ch, 0.8); return true; // first she comes in after them, the next time she breaks the glass
   }
   function hunt(dt) {

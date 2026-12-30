@@ -1,4 +1,4 @@
-// The prologue, The Fire: Cass disobeys the withdrawal order to rescue the residents of Block 40. The building itself is in flats.js.
+// The prologue, The Fire: a Company training simulation. Ivaan runs a hostage rescue scenario in a burning building. The building itself is in flats.js.
 // clear: open a route through the armed group. fire: the last gunman sets off a charge. order: the way out is open, and someone is knocking.
 // back: two people to free. carry: the third has to be carried down. Then the roof falls, and scenes.js takes over.
 import * as THREE from 'three';
@@ -53,9 +53,9 @@ const KEY = { fire: 'f', order: 'f', back: 'b', carry: 'c', end: 'c' };
 
 export function makePrologue(api) {
   const { G, P, scene, foes, spray, near, toast, save, rumble } = api, tA = new V(), tB = new V(), fire = makeFire(scene), hurtNo = () => {};
-  const M = { plain: true, title: 'Prologue: The Fire', phase: 'clear', power: true, clock: 0, lit: 0, open: [false, false, false], tan: 0.3, jam: null, full: false, lamps: FIRES.filter(f => f[4] >= 1.2).map(([k, x, y, z, w]) => ({ k, x, z, n: Math.round(y / 5), on: false, p: 3 + w * 2.4 })), near: null, film: null, view: null, turning: null, sealed: false, edgy: false, hot: false, boss: null, edge: 0, sound: { rain: 0, hum: 0, siren: 0 }, fire };
+  const M = { plain: true, title: 'Training Sim: The Fire', phase: 'clear', power: true, clock: 0, lit: 0, open: [false, false, false], tan: 0.3, jam: null, full: false, lamps: FIRES.filter(f => f[4] >= 1.2).map(([k, x, y, z, w]) => ({ k, x, z, n: Math.round(y / 5), on: false, p: 3 + w * 2.4 })), near: null, film: null, view: null, turning: null, sealed: false, edgy: false, hot: false, boss: null, edge: 0, sound: { rain: 0, hum: 0, siren: 0 }, fire };
   let people = [], fuse, bluff, blast, end, prog, knockT, choke, burnt, chokeT, air, owed, helped, key, outT, told, exitT, beepT, floor, cam0 = new V(), cam1 = new V(), radio, quiet = 0;
-  // Night 1 has Dr. Lindqvist. Nobody like him is in this building
+  // Mission 1 has Dr. Lindqvist. Nobody like him is in this simulation
   M.doc = { foe: hurtNo, hurt: hurtNo, struck: () => false, hunting: () => false, awake: () => false, clear: () => { for (const r of people) r.ch.remove(); people = []; fire.clear(); P.carry = 0; P.ch.act = P.ch.pose = null; M.film = M.view = M.turning = null; fade(0); hushed(); document.body.classList.remove('choke', 'carry'); } };
   M.prey = () => null; M.riding = () => false; M.took = M.killed = M.shot = M.toss = hurtNo; M.heard = hurtNo; M.stop = () => { M.turning = null; };
   const person = i => people[i], here = (x, y, z, r) => Math.abs(P.ch.pos.y - y) < 1.2 && Math.hypot(P.ch.pos.x - x, P.ch.pos.z - z) < r;
@@ -72,7 +72,7 @@ export function makePrologue(api) {
     P.carry = 0; P.ch.rifle = true; P.ch.act = P.ch.pose = null; P.ch.setWeapon(P.w);
     if (M.phase === 'clear') GUNMEN.forEach((g, i) => { if (m.dead?.includes(i)) return; const r = g.route[0], f = api.spawn(g.t, r[0], r[2], 0, null, false, g.face ?? PI, r[1]); f.ch.a.style = STYLES[g.t]; Object.assign(f, { id: i, route: g.route, ri: 1, face: g.face ?? 0, last: !!g.last }); if (g.last) f.keep = [2.4, 10.4, -42.4, -31.6]; });
     else { crowd(); people.forEach((r, i) => { if (!free[i]) return; if (i < 2) out(r, i); else lifted(); }); }
-    place(); api.refreshAll(); if (M.phase === 'order') radio.push([1.4, 'Command', 'Cass, get out. That area is unstable.']);
+    place(); api.refreshAll(); if (M.phase === 'order') radio.push([1.4, 'Wren', 'Ivaan, get out. That area is unstable. Simulation parameters are shifting.', 3.2]);
   };
   const crowd = () => { for (const r of people) r.ch.remove(); people = ['resident1', 'resident2', 'resident3'].map((look, i) => { const h = HOMES[i], ch = new Character(scene, look, null); ch.pos.set(h.x, h.y, h.z); ch.yaw = ch.a.face = [PI / 2, PI * 0.42, 0][i]; const r = { ch, i, state: 'wait', path: null, think: 0, clip: ['floor', 'pinned', 'lying'][i], t: Math.random(), still: 0 }; ch.pose = { clip: ACTS[r.clip], t: 0 }; ch.animate(0.01); return r; }); };
   const burned = () => { for (const s of ['wall1', 'ceil1', 'floor2']) refs.put(s, false); for (const s of ['jam0', 'rubble1', 'kdoor', 'beam1', 'fall1', 'fall2', 'edge2']) refs.put(s, true); };
@@ -86,7 +86,7 @@ export function makePrologue(api) {
   const rest = n => { P.hp = Math.max(P.hp, PROLOGUE.rested); save(n); };
 
   // ================ words ================
-  function talk(dt) { if (!radio.length) return; radio[0][0] -= dt; if (radio[0][0] > 0) return; const [, who, text, t, f] = radio.shift(); say(who, text, t); if (who === 'Command') play('beep', 0.25); f?.(); }
+  function talk(dt) { if (!radio.length) return; radio[0][0] -= dt; if (radio[0][0] > 0) return; const [, who, text, t, f] = radio.shift(); say(who, text, t); if (who === 'Wren') play('beep', 0.25); f?.(); }
   const once = (k, ...lines) => { if (told[k]) return false; told[k] = true; radio.push(...lines); return true; };
 
   // ================ things done by holding the button ================
@@ -101,7 +101,7 @@ export function makePrologue(api) {
   M.step = (dt, rdt) => {
     const p = P.ch.pos; M.near = M.face = null; document.body.classList.toggle('carry', !!P.carry); if (P.carry) P.ch.act = SHOULDER; M.clock += dt; quiet = dt; if (!M.film) talk(rdt); if (!M.turning && P.ch.act && P.ch.act.kind !== 'carry') P.ch.act = null;
     if (M.phase === 'clear') clearStep(dt, p); if (blast) blastStep(rdt);
-    if (M.phase === 'fire') { if (!M.film && p.y < 1.2) { if (once('stairs')) { play('creak'); near('crash', tA.set(0, 5, -40), 0.6); G.shake = 0.3; } if (p.z > -28.8) ordered(); } if (p.y < 9 && p.y > 4.5) once('down', [0.6, 'Command', 'Back stairs. Keep moving.', 2.6]); }
+    if (M.phase === 'fire') { if (!M.film && p.y < 1.2) { if (once('stairs')) { play('creak'); near('crash', tA.set(0, 5, -40), 0.6); G.shake = 0.3; } if (p.z > -28.8) ordered(); } if (p.y < 9 && p.y > 4.5) once('down', [0.6, 'Wren', 'Back stairs. Keep moving.', 2.6]); }
     if (M.phase === 'order') orderStep(dt, p);
     if (M.phase === 'back' || M.phase === 'carry') rescueStep(dt, p);
     for (const r of people) step(r, dt, p);
@@ -124,12 +124,12 @@ export function makePrologue(api) {
 
   // ---- the building, and the last man in it ----
   function clearStep(dt, p) {
-    once('go', [1.6, 'Command', 'Eight armed men, three floors. Clear a route to the residents.', 4.2]);
-    if (p.y < 1 && p.x < -2.2 && p.z > -17 && p.z < -5) once('supper', [0.5, 'Cass', 'There is still food on the table. Someone lives here.', 3.2]);
-    if (p.y > 4.5) once('cot', [0.8, 'Wren', 'Cass, I am reading movement upstairs. Be careful.', 3.2]);
+    once('go', [1.6, 'Wren', 'Training simulation. Eight simulated hostiles, three floors. Clear a route to the civilians. This is an evaluation, Ivaan.', 4.8]);
+    if (p.y < 1 && p.x < -2.2 && p.z > -17 && p.z < -5) once('supper', [0.5, 'Ivaan', 'There is still food on the table. Someone lives here.', 3.2]);
+    if (p.y > 4.5) once('cot', [0.8, 'Wren', 'Ivaan, I am reading movement upstairs. Be careful.', 3.2]);
     const n = Math.round(p.y / 5); if (n > floor && Math.abs(p.y - n * 5) < 0.2 && ['run', 'cover'].includes(P.mode) && fuse < 0 && !foes().some(f => !f.dead && f.state === 'fight' && Math.abs(f.ch.pos.y - p.y) < 2)) { floor = n; save(0.5); toast('Checkpoint saved'); }
     const last = foes().find(f => f.last); if (!last || blast) return; const up = p.y > 9 && p.z < -30.6; if (fuse < 0) {
-      if (last.state === 'fight' && last.los) bluff += dt; if (up && (last.dead || bluff > PROLOGUE.bluff || last.hp < last.maxHp * 0.6 && bluff > 0.6)) { fuse = PROLOGUE.fuse; radio.length = 0; if (last.dead) radio.push([0.2, 'Cass', 'He was holding the switch down.', 1.8], [2, 'Cass', 'He is going to blow it!', 1.8]); else radio.push([0.2, 'Gunman', 'Nobody leaves this building!', 1.8], [2, 'Cass', 'He is going to blow it!', 1.8]); }
+      if (last.state === 'fight' && last.los) bluff += dt; if (up && (last.dead || bluff > PROLOGUE.bluff || last.hp < last.maxHp * 0.6 && bluff > 0.6)) { fuse = PROLOGUE.fuse; radio.length = 0; if (last.dead) radio.push([0.2, 'Ivaan', 'He was holding the switch down.', 1.8], [2, 'Ivaan', 'He is going to blow it!', 1.8]); else radio.push([0.2, 'Gunman', 'Nobody leaves this building!', 1.8], [2, 'Ivaan', 'He is going to blow it!', 1.8]); }
     } else { if ((beepT -= dt) <= 0) { beepT = 0.12 + fuse * 0.14; near('tick', tA.set(7, 10.8, -37), 1.6, 40); } if ((fuse -= dt) <= 0 && P.hp > 0) { blast = { t: 0 }; M.film = { cam: blastCam }; cam0.copy(api.cam.position); near('boom', tA.set(7, 10.5, -37), 1.2); G.shake = 1.2; rumble(1, 500); spray(tA, { x: -0.6, y: 0.5, z: 0 }, 60, '#ffb35a', { speed: 9, size: 0.12, life: 0.7, g: 3 }); fade(0.85, '#fff3d8'); } }
   }
   function blastStep(dt) {
@@ -139,21 +139,21 @@ export function makePrologue(api) {
       c.pos.set(-0.2, 10, -34.2); P.yaw = c.yaw = c.a.face = -2.25; P.pitch = -0.12; c.vel.set(0, 0, 0); c.setWeapon(null); c.pose = { clip: ACTS.rise, t: 0 }; api.refreshAll(); c.animate(0.01); play('thud', 0.7);
     }
     if (t > 0.5) { const c = P.ch, u = ramp(2.6, 5, t); c.pose = { clip: ACTS.rise, t: u }; fade(1 - ramp(1.7, 2.8, t)); }
-    if (hit(1.1)) say('Command', 'Structural collapse imminent. Withdraw now.', 2.4); if (hit(3.1)) { play('gasp'); say('Command', 'The top floor is gone. Everyone out, now.', 3); }
-    if (t >= 5) { blast = null; M.film = null; P.ch.pose = null; P.ch.setWeapon(P.w); P.ch.animate(0.01); save(1); toast('Checkpoint saved'); radio.push([1, 'Command', 'Your stairs are blocked. Find another way down.', 3.2]); }
+    if (hit(1.1)) say('Wren', 'Structural collapse imminent. Simulation integrity failing. Withdraw now.', 3); if (hit(3.1)) { play('gasp'); say('Wren', 'The top floor is gone. Everyone out, now. This is no longer a drill.', 3.4); }
+    if (t >= 5) { blast = null; M.film = null; P.ch.pose = null; P.ch.setWeapon(P.w); P.ch.animate(0.01); save(1); toast('Checkpoint saved'); radio.push([1, 'Wren', 'Your stairs are blocked. Find another way down.', 3.2]); }
   }
   function blastCam(cam) { const t = blast?.t ?? 9; if (t < 0.5) { cam.position.copy(cam0); return; } const k = ramp(1.7, 5, t); cam.position.set(mix(-1.2, -1.35, k), mix(10.35, 11.3, k), mix(-31.9, -31.6, k)); cam.fov = 58; cam.updateProjectionMatrix(); cam.lookAt(mix(0.2, 2.6, k), mix(10.35, 10.9, k), mix(-34.6, -36, k)); }
 
   // ---- the rescue order ----
-  function ordered() { M.phase = 'order'; knock(0); knockT = 3.2; rest(2); toast('Checkpoint saved'); radio.length = 0; radio.push([1.2, 'Cass', 'Someone is knocking. Behind that door.', 2.6], [2.8, 'Command', 'That area is unstable. Withdraw now.', 3]); }
+  function ordered() { M.phase = 'order'; knock(0); knockT = 3.2; rest(2); toast('Checkpoint saved'); radio.length = 0; radio.push([1.2, 'Ivaan', 'Someone is knocking. Behind that door.', 2.6], [2.8, 'Wren', 'That area is unstable. Withdraw now. Those are simulated civilians, Ivaan.', 3.4]); }
   function orderStep(dt, p) {
     if ((knockT -= dt) <= 0) { knock(0); knockT = p.z > -8 ? 2.1 : 3.4; }
-    if (p.z > -10.5) once('exit', [0.2, 'Command', 'Cass, get out.', 1.8], [2, 'Cass', 'Not without them.', 1.8]);
-    if (p.z > FRONT + 0.6) { outT += dt; once('out', [0.5, 'Command', 'Cass, get out.', 1.8], [2.4, 'Cass', 'Not without them.', 1.8], [2.2, 'Cass', 'I am going back.', 1.8]); }
+    if (p.z > -10.5) once('exit', [0.2, 'Wren', 'Ivaan, get out.', 1.8], [2, 'Ivaan', 'Not without them.', 1.8]);
+    if (p.z > FRONT + 0.6) { outT += dt; once('out', [0.5, 'Wren', 'Ivaan, get out.', 1.8], [2.4, 'Ivaan', 'Not without them.', 1.8], [2.2, 'Ivaan', 'I am going back.', 1.8]); }
     if (!here(HALL, 0, HOMES[0].door, 4)) return;
     hold('jam', 'Hold to pull the wardrobe away', 'Pulling', PROLOGUE.jam, [HALL - 1, 0, HOMES[0].door, 1.5, HALL + 1, HOMES[0].door], (k, was) => { P.ch.act = { clip: ACTS.heave, t: (k * 2) % 1 }; if (Math.floor(k * 4) !== Math.floor(was * 4)) { play('creak', 0.8); G.shake = 0.12; } }, () => {
       refs.put('jam0', false); refs.put('door0', false); refs.put('fall1', false); refs.put('beam1', false); play('crash', 0.8); spray(tA.set(HALL - 0.4, 0.6, HOMES[0].door), { x: -0.6, y: 0.6, z: 0 }, 26, '#5d3f2c', { speed: 3, size: 0.07, life: 0.8 }); G.shake = 0.3; M.phase = 'back'; place(); api.refreshAll(); radio.length = 0; free(0);
-      radio.push([0.4, 'Resident', 'We were shouting. Nobody came.', 2.6], [2.8, 'Cass', 'I am here now. Stay behind me.', 2.6]);
+      radio.push([0.4, 'Resident', 'We were shouting. Nobody came.', 2.6], [2.8, 'Ivaan', 'I am here now. Stay behind me.', 2.6]);
     });
   }
 
@@ -177,18 +177,18 @@ export function makePrologue(api) {
     else if (r.state === 'carried') { const s = P.ch.p[J.shL], a = P.ch.a.face, fx = -Math.sin(a), fz = -Math.cos(a), rx = Math.cos(a), rz = -Math.sin(a); c.pos.set(s.x + fx * 0.2 + rx * 0.02, s.y - 0.955, s.z + fz * 0.2 + rz * 0.02); c.yaw = c.a.face = a + PI; c.pose = { clip: ACTS.draped, t: P.ch.a.gait }; }
     if (r.state !== 'wait' && r.state !== 'carried' && !c.pose) c.act = { clip: ACTS.cough, t: r.t }; else c.act = null; c.aim.set(-Math.sin(c.yaw), 0, -Math.cos(c.yaw)); if (r.state === 'thrown') return; c.animate(dt);
   }
-  function firstOut() { told.one = true; if (person(1).state === 'wait') { rest(3); toast('Checkpoint saved'); } radio.push([0.3, 'Resident', 'My neighbour is still upstairs.', 2.4], [2.5, 'Cass', 'Then we go back.', 1.8]); }
+  function firstOut() { told.one = true; if (person(1).state === 'wait') { rest(3); toast('Checkpoint saved'); } radio.push([0.3, 'Resident', 'My neighbour is still upstairs.', 2.4], [2.5, 'Ivaan', 'Then we go back.', 1.8]); }
   function dropBeam(k) { const b = refs.beam, h = HOMES[1]; b.position.set(h.x + 0.35, mix(5.62, 5.2, k), h.z + mix(0.25, 1.35, k)); b.rotation.set(0, 0.35, mix(0.13, 0.02, k)); }
   function rescueStep(dt, p) {
     const two = person(1), three = person(2), h = HOMES[1], g = HOMES[2];
     if ((knockT -= dt) <= 0) { knockT = 4.2; if (two.state === 'wait' ? 0 : three.state === 'wait' && p.y > 8 && refs.sets.door2.on) knock(2); }
-    if (two.state === 'wait') { if (here(h.x, 5, h.z, 6)) once('see2', [0.1, 'Resident', 'I cannot feel my leg.', 2.2], [2.2, 'Cass', 'I have you. Do not try to stand.', 2.4]);
+    if (two.state === 'wait') { if (here(h.x, 5, h.z, 6)) once('see2', [0.1, 'Resident', 'I cannot feel my leg.', 2.2], [2.2, 'Ivaan', 'I have you. Do not try to stand.', 2.4]);
       hold('beam', 'Hold to lift the beam', 'Lifting', PROLOGUE.lift, [h.x + 0.6, 5, h.z + 0.2, 1.75, h.x + 0.3, h.z], (k, was) => { P.ch.act = { clip: ACTS.heave, t: k * 0.5 }; refs.beam.position.y = 5.62 + 0.42 * ramp(0, 1, k); refs.beam.rotation.z = 0.13 + 0.1 * k; if (Math.floor(k * 4) !== Math.floor(was * 4)) { play('creak', 0.9); G.shake = 0.1; } }, () => {
-        dropBeam(1); play('thud'); G.shake = 0.35; two.ch.pos.x -= 0.2; free(1); key = true; play('pick'); rest(4); toast('Checkpoint saved'); radio.length = 0; radio.push([0.6, 'Resident', 'There is one more on the top floor.', 2.8], [3.2, 'Cass', 'We are not leaving anyone.', 2.2], [2.4, 'Resident', 'Take my key. Go, I can walk.', 2.6]); }); if (M.turning?.id !== 'beam' && two.state === 'wait') { refs.beam.position.y += (5.62 - refs.beam.position.y) * Math.min(1, dt * 8); if (prog.beam) prog.beam = Math.max(0, prog.beam - dt * 1.5); } }
-    if (refs.sets.door2.on && here(-HALL, 10, g.door, 2)) M.near = key ? { t: 'Unlock the door', go: () => { refs.put('door2', false); play('door'); api.refreshAll(); once('see3', [0.6, 'Cass', 'Medic. I am coming through.', 2.2]); } } : { t: 'Locked', go: () => { play('empty'); toast('Locked. Someone is breathing behind it'); } };
-    if (three.state === 'wait' && !refs.sets.door2.on) hold('third', 'Hold to pick them up', 'Lifting', PROLOGUE.pickUp, [g.x, 10, g.z, 1.7, g.x, g.z], k => { P.ch.crouch = Math.sin(PI * clamp(k, 0, 1)) * 0.9; P.ch.act = { clip: ACTS.heave, t: k * 0.5 }; }, () => { M.phase = 'carry'; M.clock = 0; lifted(); place(); rest(5); toast('Checkpoint saved'); radio.length = 0; radio.push([0.5, 'Cass', 'Hold on to me. We are almost out.', 2.4]); });
+        dropBeam(1); play('thud'); G.shake = 0.35; two.ch.pos.x -= 0.2; free(1); key = true; play('pick'); rest(4); toast('Checkpoint saved'); radio.length = 0; radio.push([0.6, 'Resident', 'There is one more on the top floor.', 2.8], [3.2, 'Ivaan', 'We are not leaving anyone.', 2.2], [2.4, 'Resident', 'Take my key. Go, I can walk.', 2.6]); }); if (M.turning?.id !== 'beam' && two.state === 'wait') { refs.beam.position.y += (5.62 - refs.beam.position.y) * Math.min(1, dt * 8); if (prog.beam) prog.beam = Math.max(0, prog.beam - dt * 1.5); } }
+    if (refs.sets.door2.on && here(-HALL, 10, g.door, 2)) M.near = key ? { t: 'Unlock the door', go: () => { refs.put('door2', false); play('door'); api.refreshAll(); once('see3', [0.6, 'Ivaan', 'Medic. I am coming through.', 2.2]); } } : { t: 'Locked', go: () => { play('empty'); toast('Locked. Someone is breathing behind it'); } };
+    if (three.state === 'wait' && !refs.sets.door2.on) hold('third', 'Hold to pick them up', 'Lifting', PROLOGUE.pickUp, [g.x, 10, g.z, 1.7, g.x, g.z], k => { P.ch.crouch = Math.sin(PI * clamp(k, 0, 1)) * 0.9; P.ch.act = { clip: ACTS.heave, t: k * 0.5 }; }, () => { M.phase = 'carry'; M.clock = 0; lifted(); place(); rest(5); toast('Checkpoint saved'); radio.length = 0; radio.push([0.5, 'Ivaan', 'Hold on to me. We are almost out.', 2.4]); });
     if (M.phase === 'carry' && p.y < 1 && p.z > -9.6 && Math.abs(p.x) < 2) finale();
-    if (M.phase === 'carry' && p.y < 6 && p.y > 4) once('half', [0.3, 'Wren', 'The roof is going. Cass, leave the pack and move!', 3]);
+    if (M.phase === 'carry' && p.y < 6 && p.y > 4) once('half', [0.3, 'Wren', 'The roof is going. Ivaan, leave the pack and move!', 3]);
   }
   function lifted() { const r = person(2); r.state = 'carried'; r.ch.pose = { clip: ACTS.draped, t: 0 }; api.resetMove(P); P.carry = PROLOGUE.carry; P.reload = 0; P.ready = null; P.ch.crouch = 0; P.ch.setWeapon(null); }
 
@@ -198,7 +198,7 @@ export function makePrologue(api) {
     const e = end, was = e.t; e.t += dt; const t = e.t, c = P.ch, r = person(2), hit = a => was < a && t >= a; P.inv = 1; P.hp = Math.max(P.hp, 5);
     if (t < 3.3) { const k = Math.min(1, t / 1.9), z = mix(e.from.z, -5.9, k); c.vel.set(0, 0, t < 1.9 ? (-5.9 - e.from.z) / 1.9 : 0); c.pos.set(mix(e.from.x, 0, ramp(0, 1, k)), 0, z); M.face = PI; }
     if (hit(1.7)) { play('creak', 1.2); near('crash', c.pos, 0.8); G.shake = 0.5; } if (t > 1.7 && Math.random() < dt * 30) spray(tA.set(rand(-1.5, 1.5), 3.3, rand(-9, -5.4)), { x: 0, y: -0.4, z: 0 }, 1, '#8d8478', { speed: 2, size: 0.05, life: 1 });
-    if (hit(2.2)) say('Cass', 'Get them clear!', 1.6);
+    if (hit(2.2)) say('Ivaan', 'Get them clear!', 1.6);
     if (t >= 2.5) { const k = ramp(2.5, 3.1, t); if (r.state === 'carried') { r.state = 'thrown'; r.from = r.ch.pos.clone(); c.act = { clip: ACTS.heave, t: 0.5, kind: 'carry' }; P.carry = 0; play('cloth'); } r.ch.pos.set(mix(r.from.x, -0.45, k), mix(r.from.y, 0.02, k * k), mix(r.from.z, -3.1, k)); r.ch.yaw = r.ch.a.face = mix(0, PI / 2, k); r.ch.pose = { clip: ACTS.lying, t: 0 }; r.ch.animate(dt); }
     if (t > 2.9) { const q = person(0).ch; q.crouch += (0.9 - q.crouch) * Math.min(1, dt * 6); }
     if (hit(3.3)) { play('slam2', 1.3); play('boom', 0.8); rumble(1, 700); G.shake = 1; refs.roof.forEach((o, i) => { o.visible = true; o.position.set(((i * 53) % 30 - 15) / 11, 3.5 + (i % 5) * 0.35, -5.6 - (i * 31 % 40) / 10); o.userData.v = 1.5 + (i % 4); o.userData.r = (i % 7 - 3) * 0.8; o.userData.y = 0.12 + (i % 6) * 0.14; }); spray(tA.set(0, 2, -6.5), { x: 0, y: -0.2, z: 0.5 }, 60, '#8d8478', { speed: 5, size: 0.1, life: 1.3 }); }
@@ -210,8 +210,8 @@ export function makePrologue(api) {
 
   // ================ what to do ================
   const ABOUT = {
-    clear: 'An armed group has sealed Block 40. Clear all three floors and open a route to the residents. Strike or execute from behind to stay quiet, or use the rifle.\n\nCass has no implant yet, so there are no skills and no double jump.',
-    fire: 'Smoke hangs from the ceiling. Crouch or slide under it. You can hold your breath for a few seconds, and clear air brings you back. Flames burn.', order: 'Command has ordered Cass to withdraw. Someone is knocking behind a door, and Cass can answer it.',
+    clear: 'Training simulation: an armed group has sealed a residential block. Clear all three floors and open a route to the simulated civilians. Strike or execute from behind to stay quiet, or use the rifle.\n\\nIvaan has no implant active in this simulation, so there are no skills and no double jump.',
+    fire: 'Smoke hangs from the ceiling. Crouch or slide under it. You can hold your breath for a few seconds, and clear air brings you back. Flames burn.', order: 'Wren has ordered Ivaan to withdraw. Someone is knocking behind a door, and Ivaan can answer it. The simulation is testing whether he follows orders or goes back.',
     back: 'Smoke hangs from the ceiling. Crouch or slide under it, or hold your breath and cross it quickly.', carry: 'With someone on your shoulder you cannot run, climb or crouch. Walk while the smoke is high. If it sinks, hold your breath and keep going, or wait where the air is clear.',
   };
   M.objective = () => {
