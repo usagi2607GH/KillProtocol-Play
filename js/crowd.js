@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { lambert } from './mood.js';
 import { qual } from './qual.js';
-import { findPath } from './physics.js';
+import { findPath, makeHash } from './physics.js';
 export const CROWD = {
   max: 64, blend: 5, // dancers, and how fast one pose turns into another
   spread: 13, late: 0.5, duck: [0.25, 1.1], // fear travels outward at so many metres a second. How long they duck before they run
@@ -217,6 +217,7 @@ export function makeCrowd(scene) {
     for (const n of ['aSkin', 'aTop', 'aLeg', 'aHair', 'aGlow']) g.setAttribute(n, new THREE.InstancedBufferAttribute(new Float32Array(max * 3), 3)); g.setAttribute('aRow', new THREE.InstancedBufferAttribute(new Float32Array(max), 1)); g.instanceCount = 0; group.add(mesh); return { ...b, g, mesh, n: 0, here: 0 }; });
   // a soft dark spot under each of them
   const spot = new THREE.InstancedMesh(new THREE.CircleGeometry(0.34, 14).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.34, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), max), M4 = new THREE.Matrix4(); spot.count = 0; spot.frustumCulled = false; spot.renderOrder = 1; group.add(spot); scene.add(group);
+  const crowdHash = makeHash(1), nearDancers = []; // dancers within a metre, so fleeing separation is not O(n^2)
   let last = 0, count = 0, clock = 0, old = true;
   const rnd = (i, k) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return v - Math.floor(v); }; // the same crowd every time
   const drop = d => { if (d.state === 'gone') return; d.state = 'gone'; data.fill(0, d.i * TEX * 4, (d.i + 1) * TEX * 4); map.needsUpdate = true; M4.makeScale(0, 0, 0); spot.setMatrixAt(d.i, M4); spot.instanceMatrix.needsUpdate = true; const k = kinds[d.kind]; if (!--k.here) k.mesh.visible = false; old = true; };
@@ -226,7 +227,7 @@ export function makeCrowd(scene) {
   function flee(d, dt) {
     const p = d.path; let q = p[d.at]; while (d.at < p.length - 1 && Math.hypot(q.x - d.x, q.z - d.z) < 0.6) q = p[++d.at]; const g = p[Math.min(p.length - 1, d.at + 1)], n = Math.hypot(g.x - d.x, g.z - d.z), k = Math.abs(g.y - d.y) < 0.6 && n < 1.6 ? 0.5 : 0; let dx = q.x + (g.x - q.x) * k - d.x, dz = q.z + (g.z - q.z) * k - d.z, l = Math.hypot(dx, dz);
     if (d.at >= p.length - 1 && l < 0.5) return drop(d); d.stuck += dt; if (d.at > d.was) { d.was = d.at; d.stuck = 0; } if (d.stuck > CROWD.stuck) return drop(d);
-    dx /= l || 1; dz /= l || 1; let sx = 0, sz = 0; for (const e of all) if (e !== d && e.state !== 'gone' && e.state !== 'down' && Math.abs(e.y - d.y) < 1) { const x = d.x - e.x, z = d.z - e.z, r = x * x + z * z; if (r < CROWD.apart ** 2 && r > 1e-6) { const w = (CROWD.apart / Math.sqrt(r) - 1) * 1.3; sx += x * w; sz += z * w; } }
+    dx /= l || 1; dz /= l || 1; let sx = 0, sz = 0; for (const e of crowdHash.near(d.x, d.y, d.z, nearDancers)) if (e !== d && e.state !== 'gone' && e.state !== 'down' && Math.abs(e.y - d.y) < 1) { const x = d.x - e.x, z = d.z - e.z, r = x * x + z * z; if (r < CROWD.apart ** 2 && r > 1e-6) { const w = (CROWD.apart / Math.sqrt(r) - 1) * 1.3; sx += x * w; sz += z * w; } }
     const o = Math.hypot(sx, sz), lim = o > 0.45 ? 0.45 / o : 1; d.v += (d.speed - d.v) * Math.min(1, dt * 5); const want = Math.atan2(-dx, -dz); let t = want - d.yaw; t = Math.atan2(sin(t), cos(t)); d.yaw += t * Math.min(1, dt * CROWD.turn);
     d.x += (dx + sx * lim) * d.v * dt; d.z += (dz + sz * lim) * d.v * dt; d.y += (q.y - d.y) * Math.min(1, dt * 10); d.gait += d.v * dt * 0.78; }
   const crowd = {
@@ -236,7 +237,7 @@ export function makeCrowd(scene) {
         const d = { i, kind, x, y, z, yaw, mood, look: k.look, state: 'dance', dance: DANCE[mood] ? mood : DANCES[Math.floor(rnd(i, 2) * 4)], pose: new Float32Array(N), flip: rnd(i, 3) < 0.5 ? 1 : -1, size: 0.94 + 0.1 * rnd(i, 4), late: (rnd(i, 5) - 0.5) * 0.16, zest: 0.7 + 0.5 * rnd(i, 6), change: 16 + Math.floor(rnd(i, 7) * 32), wait: 0, t: 0, wild: rnd(i, 8), speed: CROWD.speed[0] + (CROWD.speed[1] - CROWD.speed[0]) * rnd(i, 9), v: 0, gait: rnd(i, 10), path: null, at: 0, was: 0, stuck: 0, fresh: true, hp: CROWD.hp, wound: 0, lie: 0, tip: 0, drip: 0 }; all.push(d);
         for (const [a, c] of [['aSkin', of(SKIN, 11)], ['aTop', of(TOP, 12)], ['aLeg', of(LEG, 13)], ['aHair', of(HAIR, 14 + (rnd(i, 15) < 0.6 ? 0 : 1)) ], ['aGlow', of(GLOW, 16)]]) { col.set(c); k.g.attributes[a].setXYZ(j, col.r, col.g, col.b); } k.g.attributes.aRow.setX(j, i); }
       for (const k of kinds) { k.g.instanceCount = k.n; k.mesh.visible = k.n > 0; for (const a of ['aSkin', 'aTop', 'aLeg', 'aHair', 'aGlow', 'aRow']) k.g.attributes[a].needsUpdate = true; } spot.count = n; old = true; crowd.step(0, last); },
-    step(dt, beat = 0) { if (beat < last - 0.3) count++; last = beat; clock += dt; if (!crowd.list().length) return; const b0 = count + beat; let looks = CROWD.paths, moved = false;
+    step(dt, beat = 0) { if (beat < last - 0.3) count++; last = beat; clock += dt; if (!crowd.list().length) return; const b0 = count + beat; let looks = CROWD.paths, moved = false; crowdHash.clear(); for (const e of all) if (e.state !== 'gone' && e.state !== 'down') crowdHash.add(e, e.x, e.y, e.z);
       for (const d of all) { if (d.state === 'gone') continue; d.t += dt;
         if (d.state === 'dance') { const b = b0 + d.late; if (d.mood === 'dance' && b0 > d.change) { d.change = b0 + 16 + Math.floor(rnd(d.i, b0) * 24); d.dance = DANCES[Math.floor(rnd(d.i, b0 + 3) * 4)]; } DANCE[d.dance](next, b, d.zest); if (d.wait > 0 && (d.wait -= dt) <= 0) { d.state = 'fear'; d.t = 0; } }
         else if (d.state === 'fear') { duck(next, clock, d.i); if (d.t > d.hold && looks > 0) { looks--; if (route(d)) { d.state = 'run'; d.t = d.v = 0; } else d.hold = d.t + 2 + rnd(d.i, clock); } } // nowhere to go: stay down, and look again

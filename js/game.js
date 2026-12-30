@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { castReady } from './body.js';
-import { raycast, clearLine, groundAt, pushOut, findPath, nearestOpen, isOpen, cellAt, cellPos, refreshGrid, softs, solids } from './physics.js';
+import { raycast, clearLine, groundAt, pushOut, findPath, nearestOpen, isOpen, cellAt, cellPos, refreshGrid, softs, solids, makeHash } from './physics.js';
 import { soft, moodStep, moodQuality } from './mood.js';
 import { qual } from './qual.js';
 import { MOVE, movePlayer, keepInside, resetMove, airborne, busy, canStrike, spotted, headroom } from './move.js';
@@ -123,6 +123,7 @@ const echo = { ch: null, t: 0 };
 const target = f => echo.ch && f.fooled > 0 ? echo.ch : P.ch; // who this enemy thinks they are fighting
 export let foes = [];
 let attackBusy = 0; // how many foes are mid-attack, counted once per frame in step() instead of once per foe
+const foeHash = makeHash(), nearFoes = []; // spatial hash of living foes, rebuilt each frame in step(), so separation is not O(n^2)
 export const bullets = [], bombs = [];
 let rooms = [], saved = null, M = null; // M: what the current level does, from mission.js. Horde mode has none
 
@@ -275,7 +276,7 @@ function foeStep(f, dt) {
       if (f.type === 'boss') { f.bomb -= dt; if (f.bomb <= 0 && f.los && dist > 4) { f.bomb = rand(6, 9); throwBomb(f); } }
     }
   }
-  for (const o of foes) if (o !== f && !o.dead && Math.abs(o.ch.pos.y - c.pos.y) < 1.5) { const ax = c.pos.x - o.ch.pos.x, az = c.pos.z - o.ch.pos.z, l = Math.hypot(ax, az); if (l < 0.75 && l > 0.01) { c.pos.x += ax / l * (0.75 - l) * 0.5; c.pos.z += az / l * (0.75 - l) * 0.5; } }
+  for (const o of foeHash.near(c.pos.x, c.pos.y, c.pos.z, nearFoes)) if (o !== f && !o.dead && Math.abs(o.ch.pos.y - c.pos.y) < 1.5) { const ax = c.pos.x - o.ch.pos.x, az = c.pos.z - o.ch.pos.z, l = Math.hypot(ax, az); if (l < 0.75 && l > 0.01) { c.pos.x += ax / l * (0.75 - l) * 0.5; c.pos.z += az / l * (0.75 - l) * 0.5; } }
   if (f.state !== 'calm' && L.world && !prey && !f.los && f.known && c.vel.lengthSq() > 0.1) turn(Math.atan2(-c.vel.x, -c.vel.z), 7);
   c.pos.addScaledVector(c.vel, dt); pushOut(c.pos, 0.33, 1.7);
   const g = groundAt(c.pos.x, c.pos.z, c.pos.y); c.pos.y = g > c.pos.y ? Math.min(g, c.pos.y + dt * 5) : Math.max(g, c.pos.y - dt * 6);
@@ -732,7 +733,7 @@ export function step(rdt) {
   if (G.stop > 0) { G.stop -= rdt; } // hit stop: a beat of near-frozen time when a blow lands
   let want = 1; if (P.slow) want = TUNE.slowWorld; if (P.mode === 'air' && P.diveSlow) want = Math.min(want, TUNE.diveWorld); if (G.killcam) { want = 0.2; G.killcam.t -= rdt; if (G.killcam.t <= 0) G.killcam = null; } if (P.chain) want = 0.03; if (P.hp <= 0) want = 0.3;
   const was = G.ts < 0.6; G.ts += (want - G.ts) * (1 - Math.exp(-rdt * 13)); if (Math.abs(G.ts - want) < 0.01) G.ts = want; if (was !== G.ts < 0.6) setSlow(G.ts);
-  const hs = G.stop > 0 ? 0.03 : 1, wdt = rdt * G.ts * hs; camera(rdt); playerStep(rdt * hs, wdt); tactics(wdt); attackBusy = 0; for (const o of foes) if (!o.dead && (o.burst > 0 || o.tell > 0)) attackBusy++; for (const f of foes) foeStep(f, wdt); bulletStep(wdt); uv.step(wdt); G.horde ? hordeFlow(wdt) : flow(wdt, rdt); if (G.state !== 'play') return; updateLevel(wdt, G.clock); updateFx(wdt, rdt, bullets, cam.position, G.ts < 0.6);
+  const hs = G.stop > 0 ? 0.03 : 1, wdt = rdt * G.ts * hs; camera(rdt); playerStep(rdt * hs, wdt); tactics(wdt); attackBusy = 0; for (const o of foes) if (!o.dead && (o.burst > 0 || o.tell > 0)) attackBusy++; foeHash.clear(); for (const o of foes) if (!o.dead) foeHash.add(o, o.ch.pos.x, o.ch.pos.y, o.ch.pos.z); for (const f of foes) foeStep(f, wdt); bulletStep(wdt); uv.step(wdt); G.horde ? hordeFlow(wdt) : flow(wdt, rdt); if (G.state !== 'play') return; updateLevel(wdt, G.clock); updateFx(wdt, rdt, bullets, cam.position, G.ts < 0.6);
   if (P.hp <= 0 && (P.dead -= rdt) <= 0) { G.state = 'dead'; document.exitPointerLock?.(); $('dtext').textContent = G.horde ? hordeResult() : ''; cardAt = performance.now(); show('dead', true); $('retry').focus(); }
   hint(rdt); const boss = M ? M.boss : foes.find(f => f.type === 'boss' && !f.dead && f.state === 'fight'); if (G.state === 'play') hud(rdt, G, P, boss, near?.t, objective(), !!M?.film, thumbs() && thumbState(rdt));
 }

@@ -181,3 +181,17 @@ export function findPath(ax, az, bx, bz, deny, ay = 0, by = 0) {
   }
   return null;
 }
+// A spatial hash for entities that push each other apart: clear + add once per frame, then near() returns only the
+// 3x3x3 neighbourhood. With a cell at least as big as the interaction distance, two interactors are never more than
+// one cell apart, so nothing in range is missed. Keys stay exact (no collisions) for positions within +-512 cells.
+export function makeHash(cell = 1.5) {
+  const map = new Map(), OFF = 512, W = 1024;
+  const key = (x, y, z) => (Math.floor(x / cell) + OFF) + (Math.floor(y / cell) + OFF) * W + (Math.floor(z / cell) + OFF) * W * W;
+  return {
+    clear: () => map.clear(),
+    add: (e, x, y, z) => { const k = key(x, y, z); let b = map.get(k); if (!b) map.set(k, b = []); b.push(e); },
+    near: (x, y, z, out) => { out.length = 0; const i = Math.floor(x / cell), j = Math.floor(y / cell), k = Math.floor(z / cell);
+      for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) for (let c = k - 1; c <= k + 1; c++) { const bucket = map.get((a + OFF) + (b + OFF) * W + (c + OFF) * W * W); if (bucket) for (const e of bucket) out.push(e); }
+      return out; }
+  };
+}
