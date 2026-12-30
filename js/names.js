@@ -132,13 +132,16 @@ export function makeNames(api) {
 
   // ================ what to do ================
   const ABOUT = {
-    ward: 'Ivaan broke the withdrawal order in the training simulation to bring three people out of the fire. Wren pulled him from the rubble, and Pell\'s experimental implant lets him walk again. It may also connect him to the drug.', drill: 'The implant slows time and marks targets. Learn Overclock and Killchain on three armed training subjects before Ivaan returns to live missions.',
-    marsh: 'Evaluation scenario: Marsh distributed the drug in the simulation and is the first target. Take the hotel quietly or loudly. Only Marsh has to die.', sorel: 'Sorel was Lindqvist\'s test subject. The copies are Echo patterns, not more people. After every few wounds, Sorel vanishes and returns with copies that break in one hit.', hartmann: 'Hartmann built Ivaan\'s implant and may know how to reverse the signal. The guards are armed and Hartmann is not. Hear him out, then decide whether to spare him.',
+    ward: 'The implant is active. Ivaan is learning to walk again. Pell is watching.',
+    drill: 'Combat evaluation. The implant can slow time and mark targets. Three simulated hostiles are waiting.',
+    marsh: 'First field evaluation. A target is holed up in the hotel. The Company is watching how Ivaan handles it.',
+    sorel: 'Enhanced subject evaluation. Sorel has the same implant. The copies are projections, not real.',
+    hartmann: 'Final evaluation. Hartmann built the implant. He is unarmed. The decision is Ivaan\'s.',
   };
   M.objective = () => {
-    const say_ = (short, goal, next = short) => ({ short: leaving ? '' : short, goal, next, text: ABOUT[M.phase] }), f = target(); if (done) return radio.length ? say_('', 'Leave') : say_(M.phase === 'ward' ? 'Go through the door' : M.phase === 'hartmann' ? 'Go to the tower' : 'Leave by the open door', 'Leave', 'The door at the far end is open');
-    if (M.phase === 'ward') return say_(woke ? '' : 'Walk', 'Learn to walk', 'Walk to the end of the bars'); if (M.phase === 'drill') return say_('Beat the three men', 'Training'); if (M.phase === 'marsh') return say_('Kill Marsh, at the far end', 'Find Marsh', 'Marsh is in the suite at the far end. The rest of the men are optional'); if (M.phase === 'sorel') return say_(f?.state === 'calm' ? 'Find Sorel' : 'Stop Sorel', 'Make the voices stop');
-    return talk >= 0 ? say_('Kill Hartmann, or let him go', 'Hartmann') : say_('Reach Hartmann, last room', 'Hartmann', 'He is in the last room. Get past the guards, or through them');
+    const say_ = (short, goal, next = short) => ({ short: leaving ? '' : short, goal, next, text: ABOUT[M.phase] }), f = target(); if (done) return radio.length ? say_('', 'Leave') : say_('Leave', 'Leave');
+    if (M.phase === 'ward') return say_(woke ? '' : 'Walk', 'Learn to walk'); if (M.phase === 'drill') return say_('Complete the drill', 'Training'); if (M.phase === 'marsh') return say_('Eliminate the target', 'Eliminate the target'); if (M.phase === 'sorel') return say_(f?.state === 'calm' ? 'Find Sorel' : 'Stop Sorel', 'Stop Sorel');
+    return talk >= 0 ? say_('Decide', 'Decide') : say_('Reach Hartmann', 'Reach Hartmann');
   };
   M.hint = () => {
     if (leaving || P.hp <= 0) return null;

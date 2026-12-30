@@ -284,23 +284,23 @@ export function makeLastCall(api) {
 
   // ================ words ================
   const ABOUT = {
-    street: 'Saint is selling Halo at Vesper, a nightclub built on the old city baths. Get inside, shut down his operation, and find him.\n\nThere are several ways in: the front door, the open washroom window in the alley to the west, the deliveries door to the east, or a climb up the skip and the van to the balcony.',
-    club: 'Saint only comes down when he is losing money. Burn the Halo in the packing room at the back of the gallery, or cut the music at the DJ desk on the stage or in the amplifier room upstairs.\n\nEither one brings him to the dance floor. Doing both first makes the fight easier: without the music he loses his bass attack, and without Halo he cannot drink it to come back stronger.\n\nGuards hardly notice you among the dancers. Gunshots send everyone running.',
-    saint: 'Saint fights with a drum gun and never stops being polite. Use the bars and pillars as cover. The lighting rigs over the dance floor can be shot down on him. Break his guard and he will run.',
-    riot: 'Everyone who took Halo has turned. They get up again unless you execute them or shoot them in the head.\n\nGet behind the stage to the loading bay, call the freight lift, and stay alive until it comes.',
-    baths: 'The way out is a storm drain at the bottom of the old baths, and its gate needs both breakers: one in the boiler room on this floor, east side, one at the south end of the cistern below.\n\nAim to use the black light under your gun. It weakens the turned, holds the ones made of mist solid, and keeps the dead down. The flare gun leaves a pool of it. Black lights on the walls are safe places.\n\nSleepers wake to noise, and the blind ones only hear. People are locked in the cells on the west side.',
-    seraph: 'Saint has wired Seraphine into the speakers. Black light breaks the signal and holds her still. Use the sun lamps and your weapon light to create openings, then break each phase of the song. She can survive this.',
-    drain: 'Go through the gate behind the pool and out by the storm drain. Pell is waiting at the hospital.',
+    street: 'Saint distributes the drug through Vesper, a nightclub built on the old city baths. The Company wants his operation shut down.',
+    club: 'Saint is somewhere in the club. The crowd provides cover. His operation has two pillars: the product and the music.',
+    saint: 'Saint has come down to the dance floor. He fights to the beat and never stops being polite.',
+    riot: 'Everyone who took the drug is changing. The club is no longer safe. Find a way out.',
+    baths: 'Below the club, the old city baths are a nest for the changed. Black light weakens them. The way out is through the drain.',
+    seraph: 'Seraphine is wired into the speakers. She is not acting willingly. Black light can hold her still.',
+    drain: 'The drain leads out. Pell is waiting at the hospital.',
   };
 
   M.objective = () => {
     const p = P.ch.pos, a = ABOUT[M.phase] || '', o = (short, goal, next = short) => ({ short: M.film ? '' : short, goal, next, text: a });
-    if (M.phase === 'street') return o('Get into Vesper', "Shut down Saint's operation", 'Get into the club');
-    if (M.phase === 'club') { const g = 'Make Saint come down', done = S.halo || !S.music; if (M.turning) return o('Keep holding', g); return done ? o('Face Saint on the dance floor', g, S.halo && !S.music ? 'Go to the middle of the dance floor' : S.halo ? 'Go to the middle of the dance floor, or cut the music first' : 'Go to the middle of the dance floor, or burn the Halo first') : o('Burn the Halo or cut the music', g, 'Burn the Halo in the packing room, upstairs at the back, or cut the music at the DJ desk'); }
+    if (M.phase === 'street') return o('Infiltrate Vesper', 'Shut down Saint\'s operation');
+    if (M.phase === 'club') { const g = 'Shut down the operation', done = S.halo || !S.music; if (M.turning) return o('Keep holding', g); return done ? o('Face Saint', g) : o('Sabotage the operation', g); }
     if (M.phase === 'saint') return o('Defeat Saint', 'Defeat Saint');
-    if (M.phase === 'riot') return liftT > 0 ? o(`Hold on until the lift comes, ${Math.ceil(liftT)}`, 'Get out of the club') : liftT < 0 ? o('Get into the lift', 'Get out of the club') : p.z > -62 ? o('Reach the loading bay, behind the stage', 'Get out of the club') : o('Call the freight lift', 'Get out of the club');
-    if (M.phase === 'baths') { const n = +S.boiler + +S.den, c = S.freed.filter(Boolean).length, g = `Get out through the storm drain${c ? `. Captives freed, ${c} of 3` : ''}`; return M.turning ? o('Keep holding', g) : n > 1 ? o('Cross the big pool to the drain gate', g) : o(`Turn on the power, ${n} of 2`, g, !S.boiler && !S.den ? 'Throw the breakers: boiler room on this floor, and the south end of the cistern' : S.den ? 'Throw the breaker in the boiler room, upper floor, east side' : 'Throw the breaker at the south end of the cistern'); }
-    if (M.phase === 'seraph') return o("Break Seraphine's song", 'Free Seraphine from the signal'); if (M.phase === 'drain') return o('Leave by the storm drain', 'Get out'); return o('', '');
+    if (M.phase === 'riot') return liftT > 0 ? o('Survive', 'Escape the club') : liftT < 0 ? o('Get to the lift', 'Escape the club') : o('Find a way out', 'Escape the club');
+    if (M.phase === 'baths') { const n = +S.boiler + +S.den, c = S.freed.filter(Boolean).length, g = c ? `Escape${c ? ` (${c} captives freed)` : ''}` : 'Escape the baths'; return M.turning ? o('Keep holding', g) : n > 1 ? o('Reach the drain', g) : o('Restore power', g); }
+    if (M.phase === 'seraph') return o('Free Seraphine', 'Free Seraphine'); if (M.phase === 'drain') return o('Escape', 'Escape'); return o('', '');
   };
   const all = t => [t, t, t];
   M.hint = () => { // [keyboard, controller, touch] or nothing

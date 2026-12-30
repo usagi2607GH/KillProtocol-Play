@@ -331,32 +331,36 @@ export function makeMission(api) {
   const PLACES = ['guardroom on floor 64', 'cold store on floor 65', 'office on floor 66'];
   // What to do now. short: a few words for the screen. goal, next and text: the mission details on Tab or Select.
   const ABOUT = {
-    hit: 'Dr. Lindqvist is treating the drug in the Meridian tower. Get in from the balcony, reach his office on floor 66, and recover his research.\n\nHis office is locked, and the guard captain has the key. There are two ways in: the glass door on floor 64, or a climb up the front of the building.\n\nGuards who have not noticed you can be taken out quietly. If a fight goes on, one of them calls the others.\n\nYou have two skills. Overclock slows time while it uses up charge. Killchain shoots up to three enemies in view, but everyone hears it.',
-    out: 'Lindqvist is down. Go back down to floor 64 and leave by the balcony.',
-    dark: 'The power is out and the steel shutters are down. Lindqvist has risen. Get back to the office and recover the research.',
-    roof: 'Lindqvist has risen and hunts you in the dark. Bullets only slow him down, so let the light in. Each of the three winches opens a third of the roof.\n\nHe finds you by sound. Hold still or crouch, and he cannot hear you. Turning a winch is loud and brings him to you.\n\nA blood bag thrown away from you draws him off for a few seconds. Enough bullets drop him to one knee, and so does Killchain.',
-    final: 'The roof is open, but a jammed beam keeps out most of the sun. Break the chains that hold it to let more light in. If he charges into a chain, he breaks it himself.\n\nBait him into the sunlight to stun him, then execute him.',
-    dawn: 'Lindqvist is down and the research is secure. Go down to floor 64, out to the balcony, and take the zip-line to Wren.',
+    hit: 'Dr. Lindqvist is in the Meridian tower. The Company wants his research and his elimination. The building is heavily guarded.',
+    out: 'Lindqvist is down. The Company wants Ivaan out of the tower.',
+    dark: 'The power is out. Something has changed in the building. Lindqvist is no longer where he was.',
+    roof: 'Lindqvist has risen and is hunting Ivaan through the dark. Sunlight weakens him. The roof controls the light.',
+    final: 'The roof is open but the sun is blocked. Lindqvist is cornered. End this.',
+    dawn: 'Lindqvist is down. The research is secure. Get to extraction.',
   };
   M.objective = () => {
-    const p = P.ch.pos, y = p.y, floor = q => 64 + storey(q + 0.2), say = (short, goal, next = '') => ({ short: ride || M.film ? '' : short, goal, next, text: ABOUT[M.phase] });
+    const p = P.ch.pos, y = p.y, say = (short, goal, next = '') => ({ short: ride || M.film ? '' : short, goal, next, text: ABOUT[M.phase] });
     if (M.phase === 'hit') {
-      const goal = 'Recover Lindqvist\'s research'; if (glass === 'shut' && p.z > -5 && (y < 2 || M.clock < 3)) return say('Get inside', goal, 'Get inside through the glass door, or climb the front'); if (unlocked) return y > 9 ? say(goal, goal, 'He is in his office. Get the research') : say('Go up to floor 66', goal, 'Go up to his office on floor 66');
-      if (M.card) return y > 9 ? say('Unlock his office', goal, 'Unlock his office, at the east end of this floor') : say('Go up to floor 66', goal, 'Take the key up to his office on floor 66'); const card = api.items().find(i => i.type === 'card'); if (card) return say(`Pick up the key, floor ${floor(card.y)}`, goal, `Pick up the office key on floor ${floor(card.y)}`);
-      const cap = foes().find(f => f.cap && !f.dead); return cap ? say(`Get the captain's key, floor ${floor(cap.ch.pos.y)}`, goal, `Get the key from the guard captain, now on floor ${floor(cap.ch.pos.y)}`) : say('Find the office key', goal, 'Find the office key');
+      const goal = 'Recover the research';
+      if (glass === 'shut' && p.z > -5 && (y < 2 || M.clock < 3)) return say('Infiltrate the tower', goal);
+      if (unlocked) return say('Reach Lindqvist', goal);
+      if (M.card) return say('Reach Lindqvist', goal);
+      return say('Find a way inside', goal);
     }
-    if (M.phase === 'out') return y > 2 ? say('Go down to floor 64', 'Get out of the tower', 'Go down to floor 64') : say('Leave by the balcony', 'Get out of the tower', 'Go back to the balcony you came in from');
-    if (M.phase === 'dark') { const f = floor(doc.body().y); return stage < 3 ? say(blackT > 0 ? '' : `Go back to the office, floor ${f}`, 'Lindqvist has risen', `Go back to the office on floor ${f}`) : say('He is gone', 'Find Lindqvist'); }
+    if (M.phase === 'out') return say('Exfiltrate', 'Exfiltrate');
+    if (M.phase === 'dark') return say('Find Lindqvist', 'Find Lindqvist');
     if (M.phase === 'roof') {
-      const goal = `Open the roof, ${M.lit} of 3 done`; if (M.turning) return say('Keep holding', goal, 'Keep holding until this part opens'); const todo = [0, 1, 2].filter(i => !M.open[i]);
-      if (todo.length === 1 && !todo[0] && refs.barricade.every(b => !b.dead)) return say('Break into the guardroom, floor 64', goal, foes().some(f => f.dug && !f.dead) ? 'The guardroom on floor 64 is blocked. Make him charge through a barricade' : 'The guardroom on floor 64 is blocked. Pull a barricade down');
-      return say(todo.length > 1 ? `Turn the winches, ${M.lit} of 3` : `Turn the last winch, floor ${64 + todo[0]}`, goal, `Turn the ${todo.length > 1 ? 'winches' : 'winch'}: ${todo.map(i => PLACES[i]).join(', ')}`);
+      const goal = 'Open the roof';
+      if (M.turning) return say('Keep holding', goal);
+      return say(`Open the roof, ${M.lit} of 3`, goal);
     }
     if (M.phase === 'final') {
-      const goal = 'Put Lindqvist down', n = M.left(); if (beamT) return say('', goal); if (!doc.awake()) return say('Go down the Well, floor 64', goal, 'Go down to the bottom of the Well on floor 64'); if (!doc.hp()) return say(goal, goal); if (doc.open()) return say('Execute him', goal, 'He is stunned. Execute him');
-      return n ? say(`Break the chains, ${3 - n} of 3`, goal, `Break the chains to let in more light, ${3 - n} of 3 done`) : say('Bait him into the light', goal, 'Bait him into the light and stun him');
+      const goal = 'Eliminate Lindqvist';
+      if (beamT) return say('', goal);
+      if (doc.open()) return say('Execute him', goal);
+      return say(goal, goal);
     }
-    return p.z > -5 ? say('Take the zip-line', 'Reach Wren', 'Jump onto the zip-line') : y > 2 ? say('Go down to floor 64', 'Reach Wren', 'Go down to floor 64') : say('Reach the balcony', 'Reach Wren', 'Go out to the balcony');
+    return say('Reach extraction', 'Reach extraction');
   };
   const all = t => [t, t, t];
   M.hint = () => { // [keyboard, controller, touch] or nothing

@@ -210,17 +210,19 @@ export function makePrologue(api) {
 
   // ================ what to do ================
   const ABOUT = {
-    clear: 'Training simulation: an armed group has sealed a residential block. Clear all three floors and open a route to the simulated civilians. Strike or execute from behind to stay quiet, or use the rifle.\n\\nIvaan has no implant active in this simulation, so there are no skills and no double jump.',
-    fire: 'Smoke hangs from the ceiling. Crouch or slide under it. You can hold your breath for a few seconds, and clear air brings you back. Flames burn.', order: 'Wren has ordered Ivaan to withdraw. Someone is knocking behind a door, and Ivaan can answer it. The simulation is testing whether he follows orders or goes back.',
-    back: 'Smoke hangs from the ceiling. Crouch or slide under it, or hold your breath and cross it quickly.', carry: 'With someone on your shoulder you cannot run, climb or crouch. Walk while the smoke is high. If it sinks, hold your breath and keep going, or wait where the air is clear.',
+    clear: 'A Company training simulation. Hostiles have sealed the building and civilians are trapped inside. Ivaan has no implant active — no skills, no enhanced movement.',
+    fire: 'The simulation has escalated. The building is burning and the way out is closing.',
+    order: 'Wren has ordered Ivaan to withdraw. But someone is still knocking behind a door. The simulation is testing what he does next.',
+    back: 'The ones left behind are still in there. The smoke is thick and the structure is failing.',
+    carry: 'Someone is on Ivaan\'s shoulder. Every step matters.',
   };
   M.objective = () => {
     const y = P.ch.pos.y, say = (short, goal, next = short) => ({ short: M.film ? '' : short, goal, next, text: ABOUT[M.phase] || '' });
-    if (M.phase === 'clear') { const n = foes().filter(f => !f.dead).length, last = foes().find(f => f.last); if (n === 1 && last && !last.dead || last?.dead) return say('Find the last gunman, top floor', 'Clear the building', 'The last one is at the back of the top floor'); return say(`Clear the building, ${8 - n} of 8`, 'Clear the building', y > 9 ? 'Clear the top floor' : y > 4 ? 'Clear the first floor. The front stairs lead up' : 'Clear the ground floor. The back stairs lead up'); }
-    if (M.phase === 'fire') return say(y > 9 ? 'Drop through the hole' : y > 4 ? 'Get to the back stairs' : 'Get out', 'Get out of the building', y > 9 ? 'Drop through the hole in the floor' : y > 4 ? 'Climb through the broken wall, then take the back stairs' : 'Follow the corridor to the front door');
-    if (M.phase === 'order') return say('Walk out, or answer the knocking', 'Answer the knocking', 'The exit is open. The knocking comes from the ground floor, halfway along the corridor');
-    if (M.phase === 'back') { const two = person(1)?.state === 'wait'; return two ? say(person(0)?.state === 'follow' ? 'Lead them to the front door' : 'Find the neighbour, first floor', 'Go back for them', person(0)?.state === 'follow' ? 'Lead them to the front door' : 'First floor, at the front. The back stairs lead up') : say('Find the last one, top floor', 'Go back for them', 'Top floor, on the left. The front stairs lead up from the first floor'); }
-    return say('Carry them out', 'Carry them out', 'Down the front stairs, along the first floor, down the back stairs and out');
+    if (M.phase === 'clear') { const n = foes().filter(f => !f.dead).length; if (n <= 1) return say('Secure the building', 'Secure the building'); return say('Secure the building', 'Secure the building'); }
+    if (M.phase === 'fire') return say('Escape', 'Escape the building');
+    if (M.phase === 'order') return say('Decide', 'Decide');
+    if (M.phase === 'back') return say('Go back for them', 'Go back for them');
+    return say('Get them out', 'Get them out');
   };
   const all = t => [t, t, t];
   M.hint = () => {
