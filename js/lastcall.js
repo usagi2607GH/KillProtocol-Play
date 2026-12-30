@@ -49,7 +49,7 @@ const DRINKERS = [[-15.9, -31.1, 1], [-15.9, -35.2, 1], [-15.9, -39.2, 1], [-15.
 
 export function makeLastCall(api) {
   const { G, P, scene, spray, play, near, toast, save, addItem, foes, rumble, uv } = api, tA = new V(), tB = new V(), tC = new V();
-  const M = { title: 'Last Call', phase: 'street', power: true, open: [false, false, false], tan: 0.3, jam: null, full: false, lamps: [{ on: true }], near: null, film: null, view: null, turning: null, hot: false, edge: 0, clock: 0, beat: 0, bar: 0, blend: 1, sound: { rain: 0, hum: 0, siren: 0, wind: 0, city: 0 } };
+  const M = { title: 'Night 2: Last Call', phase: 'street', power: true, open: [false, false, false], tan: 0.3, jam: null, full: false, lamps: [{ on: true }], near: null, film: null, view: null, turning: null, hot: false, edge: 0, clock: 0, beat: 0, bar: 0, blend: 1, sound: { rain: 0, hum: 0, siren: 0, wind: 0, city: 0 } };
   const lights = M.lights = makeClubLights(scene), crowd = M.crowd = makeCrowd(scene), gang = M.gang = makeGang(api, M), brood = M.brood = makeBrood(api, M), saint = M.saint = makeSaint(api, M, { HALL, TRUSSES }), seraph = M.seraph = makeSeraph(api, M, { BASIN, SUNLAMPS });
   const fit = makeFittings(scene); fit.lever('boiler', 20.5, 5, BREAKERS.boiler[2], -PI / 2); fit.lever('den', 0, 0, -7.4, PI); fit.button(2.8, 10, -79.2, 0);
   crowd.exits = [[0, 10, 6], [-10, 10, 6], [10, 10, 6]];
@@ -58,7 +58,7 @@ export function makeLastCall(api) {
   const hard = () => rule.id === 'hard', alive = () => foes().filter(f => !f.dead), under = () => P.ch.pos.y < 9.4;
 
   // ================ starting from a checkpoint ================
-  // 1 inside, 2 one job done, 3 Saint, 4 the dead have woken, 5 under the club, 6 a breaker thrown or a captive freed, 7 Seraphine, 8 she is dead
+  // 1 inside, 2 one job done, 3 Saint, 4 the dead have woken, 5 under the club, 6 a breaker thrown or a captive freed, 7 Seraphine, 8 she is safe
   M.snap = () => ({ phase: M.phase, S: { ...S, freed: S.freed.slice() }, dead: foes().filter(f => f.dead && f.id !== undefined).map(f => f.id), brood: under() ? brood.snap() : null, saint: M.phase === 'saint' ? saint.snap() : null, seraph: M.phase === 'seraph' ? seraph.snap() : null, helped: { ...helped }, told: { ...told } });
   let heard = false; M.freed = () => S.freed.filter(Boolean).length;
   M.load = (n, m = {}) => { fit.show(true); saint.onPhase = null; if (!heard) { heard = true; loadClips('vesper'); }
@@ -90,15 +90,15 @@ export function makeLastCall(api) {
   M.uv = p => uv.at(p);
   M.turn = f => { if (!turning.some(q => q.f === f)) turning.push({ f, t: 2.6 }); }; // someone who died with Halo in them
   function rise(x, y, z, kind = 'thrall') { const n = nearestOpen(x, z, y), c = n < 0 ? null : cellPos(n); return brood.spawn(kind, c?.x ?? x, y, c?.z ?? z, { yaw: rand(0, 6.28) }); }
-  function turnStep(dt) { for (let i = turning.length - 1; i >= 0; i--) { const q = turning[i]; if ((q.t -= dt) > 0) continue; turning.splice(i, 1); const p = q.f.ch.p?.[J.pel] || q.f.ch.pos; tA.set(p.x, groundAt(p.x, p.z, p.y + 0.3), p.z); q.f.ch.remove(); api.setFoes(foes().filter(f => f !== q.f)); near('thrallrise', tA, 1); rise(tA.x, tA.y, tA.z); once('turn', [0.4, 'Wren', 'That one was dead. He is getting up again.', 3], [0.6, 'Wren', 'The head, or a blade. Anything less will not hold them.', 3.4]); } }
+  function turnStep(dt) { for (let i = turning.length - 1; i >= 0; i--) { const q = turning[i]; if ((q.t -= dt) > 0) continue; turning.splice(i, 1); const p = q.f.ch.p?.[J.pel] || q.f.ch.pos; tA.set(p.x, groundAt(p.x, p.z, p.y + 0.3), p.z); q.f.ch.remove(); api.setFoes(foes().filter(f => f !== q.f)); near('thrallrise', tA, 1); rise(tA.x, tA.y, tA.z); once('turn', [0.4, 'Wren', 'The head or a blade. Black light will hold the signal down.', 3.8]); } }
   M.heard = (p, r) => { brood.heard?.(p, r); if (r > 30 && !under() && ['street', 'club'].includes(M.phase)) scare(p); };
-  function scare(p) { if (panicT > 0 || P.ch.pos.z > -14 && P.ch.pos.y > 14) return; panicT = 1; crowd.panic(p); near('crowdscream', tA.set(0, 11, -36), 1, 80); setDoor('front', true); once('panic', [0.8, 'Wren', 'You have cleared the dance floor. So much for quiet.', 3]); }
+  function scare(p) { if (panicT > 0 || P.ch.pos.z > -14 && P.ch.pos.y > 14) return; panicT = 1; crowd.panic(p); near('crowdscream', tA.set(0, 11, -36), 1, 80); setDoor('front', true); once('panic', [0.8, 'Wren', 'The crowd is panicking. Keep your fire off the guests.', 3]); }
   // The guests, and whoever is locked in the cells: anybody's bullets, blasts and blows wound them, and the wounded run
   const chest = new V();
   const voice = (d, how, at, v = 1) => near((d.look === 'clubf' ? 'guest' : 'man') + how, at, v, 46, { rate: 0.92 + (d.i * 7 % 11) * 0.018 }); // each keeps their own pitch
   function wounded(d, dmg, dir, at, mine) {
     const how = crowd.hurt(d.i, dmg, dir); if (!how) return; spray(at, dir, how === 'dead' ? 14 : 9, '#a3201c', { speed: 3, spread: 0.6 }); voice(d, how === 'dead' ? 'die' : 'hurt', at);
-    if (['street', 'club'].includes(M.phase)) scare(at); if (!mine) return; if (how === 'dead') once('killed', [0.7, 'Wren', 'That was a guest, Cass. Somebody is going to be waiting up for them.', 3.6]); else once('winged', [0.7, 'Wren', 'Careful. These people only came to dance.', 2.8]);
+    if (['street', 'club'].includes(M.phase)) scare(at); if (!mine) return; if (how === 'dead') once('killed', [0.7, 'Wren', 'That was a guest, Cass. Somebody is waiting for them.', 3.6]); else once('winged', [0.7, 'Wren', 'That was a person, not cover.', 2.8]);
   }
   M.guests = {
     shot(b, end, upTo) { const g = crowd.hitBy(b.p, end); if (g && g.s <= upTo) { chest.copy(g.p); wounded(crowd.list().find(d => d.i === g.i), b.dmg * (g.head ? 2.5 : 1), b.d, chest, b.mine); return chest; } for (const c of captives) { if (c.dead) continue; const h = c.ch.hitTest(b.p, end); if (h && h.s <= upTo) { chest.lerpVectors(b.p, end, h.s); hurtCaptive(c, b.dmg * (h.head ? 2 : 1), b.d, chest); return chest; } } return null; },
@@ -139,16 +139,18 @@ export function makeLastCall(api) {
   // ================ the club ================
   M.begin = () => { // the film before the first step
     show([
-      [4.6, [-9, 11.2, 9.4], [-3, 12.6, 8.6], [0, 15, -5], [0, 16.6, -5], 48, () => { title('City of Calder, the next night', 'Last Call', 4.2); say('Wren', 'The trail of burnt blood ends here. Vesper.', 4.2); }],
-      [4.6, [3.4, 11.3, 3.4], [1.6, 11.5, 0.4], [-3.4, 11.4, -4.6], [-3.4, 11.4, -4.6], 40, line('Wren', 'A gang runs it. They sell a red ampoule called Halo. It is his serum, thinned until it only feels good.', 4.4)],
-      [4.4, [0, 11, 11], [0, 11.6, 9.6], [0, 11.3, 0], [0, 13.4, -6], 50, line('Cass', 'Then someone in there knows where Lindqvist is.', 4)],
-    ], () => { M.phase = 'street'; talk([0.6, 'Wren', 'The man who runs the place calls himself Saint. He never comes downstairs unless he is losing money.', 4.6], [1, 'Wren', 'So cost him some.', 2.4]); });
+      [4.6, [-9, 11.2, 9.4], [-3, 12.6, 8.6], [0, 15, -5], [0, 16.6, -5], 48, () => { title('City of Calder', 'Night 2: Last Call', 4.2); say('Wren', 'Saint is selling Halo at Vesper. We shut down the stock and the music, then we get the civilians out.', 4.2); }],
+      [3.2, [3.4, 11.3, 3.4], [1.6, 11.5, 0.4], [-3.4, 11.4, -4.6], [-3.4, 11.4, -4.6], 40, line('Cass', 'And Saint?', 1.8)],
+      [3.8, [0, 11, 11], [0, 11.6, 9.6], [0, 11.3, 0], [0, 13.4, -6], 50, line('Wren', 'He stays for the last song.', 2.8)],
+    ], () => { M.phase = 'street'; talk([0.6, 'Wren', 'Walk like you paid. The crowd will hide you.', 3.4], [1, 'Wren', 'Shut down the Halo stock and the music. Then we find Saint.', 3.8]); });
   };
+
   function clubStep(dt, p) {
     if (doors.front.want === 0 && Math.hypot(p.x, p.z + 6) < 3 && Math.abs(p.y - 10) < 1) { setDoor('front', true); refreshGrid(-3, -8, 3, -4); play('door'); }
-    if (M.phase === 'street' && !outside(p) && p.z < -6.6) { M.phase = 'club'; save(1); toast('Checkpoint saved'); once('in', [0.6, 'Wren', p.y > 14 ? 'In by the balcony. The gallery goes round the dance floor, and the packing room is at the back.' : 'You are in. Holster your nerves and walk like you paid.', 3.6], [0.8, 'Wren', 'Two things bring in his money: the Halo in the packing room upstairs, and the music.', 4]); }
+    if (M.phase === 'street' && !outside(p) && p.z < -6.6) { M.phase = 'club'; save(1); toast('Checkpoint saved'); once('in', [0.6, 'Wren', p.y > 14 ? 'The packing room is behind the gallery. Keep moving.' : 'Walk like you paid. The crowd will hide you.', 3.6], [0.8, 'Wren', 'Burn the Halo stock upstairs, or cut the music at the DJ desk or amplifier room. Either one brings Saint down.', 4.4]); }
     // among the dancers nobody looks twice
-    const near3 = crowd.list().filter(c => c.state === 'dance' && Math.abs(c.y - p.y) < 1.5 && Math.hypot(c.x - p.x, c.z - p.z) < CALL.blend[0]).length; M.blend = near3 >= CALL.blend[1] && !P.ch.ads && Math.hypot(P.ch.vel.x, P.ch.vel.z) < 5.4 ? CALL.blend[2] : 1; if (M.blend < 1) helped.blend = (helped.blend || 0) + dt;
+    const near3 = crowd.list().filter(c => c.state === 'dance' && Math.abs(c.y - p.y) < 1.5 && Math.hypot(c.x - p.x, c.z - p.z) < CALL.blend[0]).length; M.blend = near3 >= CALL.blend[1] && !P.ch.ads && Math.hypot(P.ch.vel.x, P.ch.vel.z) < 5.4 ? CALL.blend[2] : 1; if (M.blend < 1) { helped.blend = (helped.blend || 0) + dt; once('blend', [0.2, 'Wren', 'A paying guest can go anywhere. Act like you belong.', 3]); }
+    if (!S.halo && p.y > 14 && p.z < -60) once('halo', [0, 'Wren', "That is Saint's stock. Anyone who already took a dose still has it in their blood.", 4]);
     if (!S.halo) station(dt, 'press', 0, 15, -71.3, 0, 'Hold to set fire to the Halo', 'Breaking the press open', burnHalo);
     if (S.music) { station(dt, 'desk', 0, 11, -55.6, PI, 'Hold to cut the music', 'Pulling the cables', cutMusic); station(dt, 'amps', 13.8, 15, -83.7, 0, 'Hold to cut the music', 'Pulling the cables', cutMusic); }
     if ((S.halo || !S.music) && Math.abs(p.y - 10) < 1 && Math.abs(p.x) < 6.5 && p.z < -29 && p.z > -46) { if (alarmT <= 0) meetSaint(); }
@@ -158,34 +160,36 @@ export function makeLastCall(api) {
   function jobDone(first) { api.sting('step'); if (first) { save(2); toast('Checkpoint saved'); } else { save(2); toast('Saint has lost both. Checkpoint saved'); } }
   function burnHalo() {
     const first = S.music; S.halo = M.noHalo = true; play('boom', 0.7); G.shake = 0.5; rumble(1, 300); ember = [0, 15, -73.4]; for (const [x, z] of [[0, -73.4], [-6.4, -66.6], [6.4, -66.6], [-6.4, -80.6], [6.4, -80.6], [-9.8, -64], [9.8, -70.4], [-9.8, -84.6], [9.8, -84.6]]) flame(x, 15.8, z); api.noise(P.ch.pos, 26);
-    talk([0.8, 'Wren', first ? 'That was a month of his money. He will have seen the smoke.' : 'That is all of it. He has nothing left but the gun.', 3.4]); if (first) callOut(4.6); jobDone(first);
+    talk([0.8, 'Wren', first ? 'No more stock for new customers.' : 'No music, no Halo. Now we find Saint.', 3.4]); if (first) callOut(4.6); jobDone(first);
   }
-  function cutMusic() { const first = !S.halo; S.music = false; M.noMusic = true; play('powerdown', 0.8); play('sparks', 1); lights.set('quiet'); for (const c of crowd.list()) if (c.mood !== 'bar') c.mood = c.dance = 'watch'; talk([0.8, 'Wren', first ? 'Listen to that. Four hundred people with nothing to dance to.' : 'No music, no Halo. It is not much of a club any more.', 3.2]); if (first) callOut(4.4); jobDone(first); }
-  function callOut(d) { talk([d - 3.4, 'Saint', 'Ladies and gentlemen, a short pause. It seems we have a guest who did not pay.', 4.2], [4.6, 'Saint', 'You will find me on the dance floor. Do come. I would hate to send for you.', 4.2], [4.6, 'Wren', S.halo ? 'He uses the bass as a weapon. Cut the music first and he loses that.' : 'He takes Halo when he is losing. Burn it first and he cannot.', 4]); }
+  function cutMusic() { const first = !S.halo; S.music = false; M.noMusic = true; play('powerdown', 0.8); play('sparks', 1); lights.set('quiet'); for (const c of crowd.list()) if (c.mood !== 'bar') c.mood = c.dance = 'watch'; talk([0.8, 'Wren', first ? 'No music, no signal boost. Saint loses his biggest weapon.' : 'No music, no Halo. Now we find Saint.', 3.2]); if (first) callOut(4.4); jobDone(first); }
+  function callOut(d) { talk([d - 3.4, 'Saint', 'Come to the dance floor. We will discuss your tab.', 3.2], [4.6, 'Wren', S.halo ? 'Without the music he loses the bass attack. Cut it first if you can.' : 'Without Halo he cannot strengthen himself. Burn the stock first if you can.', 4]); }
+
   const flame = (x, y, z) => { const m = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.5, 7), new THREE.MeshBasicMaterial({ color: '#ff8a3a', transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false })); m.position.set(x, y, z); scene.add(m); fire.push({ m, t: 0, ph: rand(0, 6), y }); if (fire.length < 4) { const l = { p: new V(x, y + 0.8, z), r: 11, c: new THREE.Color('#ff7a2a'), k: 1.1, flat: true }; dyn.push(l); M.dyn.push(l); } };
 
   // ================ Saint ================
   function meetSaint() {
     crowd.panic(tA.set(0, 10, -44)); lights.set('saint'); hatches(true); for (const f of foes()) if (!f.dead) f.ch.remove(); api.setFoes([]); saint.start(); api.sting('saint'); for (const f of foes()) f.actor = true;
     show([
-      [3.2, [6, 13.6, -33], [4.6, 13.1, -36], [0, 12, -53], [0, 12.2, -53], 46, () => { near('crowdpanic', tA.set(0, 11, -36), 1, 80); say('Saint', 'There you are. Please, everyone, give us the floor.', 3); }],
-      [3.6, [2.2, 11.5, -46], [1.2, 11.7, -47.6], [0, 12.5, -53], [0, 12.6, -53], 38, () => { play('slam2', 0.9); say('Saint', 'The doctor said someone would come for him. He was very good company. He slept all day, and he paid in advance.', 3.6); }],
-      [3, [-1.6, 11.7, -36.6], [-1.2, 11.7, -37.4], [0, 11.6, -52], [0, 11.6, -52], 44, line('Cass', 'Where is he?', 1.6)],
-      [2.6, [0.8, 11.9, -48.6], [0.6, 12, -49.2], [0, 12.5, -53], [0, 12.6, -53], 32, line('Saint', 'Under your feet. You will not be joining him.', 2.6)],
+      [3.2, [6, 13.6, -33], [4.6, 13.1, -36], [0, 12, -53], [0, 12.2, -53], 46, () => { near('crowdpanic', tA.set(0, 11, -36), 1, 80); say('Saint', 'You are hurting my business.', 2.8); }],
+      [3, [2.2, 11.5, -46], [1.2, 11.7, -47.6], [0, 12.5, -53], [0, 12.6, -53], 38, line('Cass', 'You are hurting my city.', 2.4)],
+      [3.2, [-1.6, 11.7, -36.6], [-1.2, 11.7, -37.4], [0, 11.6, -52], [0, 11.6, -52], 44, line('Saint', 'Same thing, after midnight.', 2.8)],
     ], () => { M.phase = 'saint'; put(0, 10, -33, 0); setDoor('front', false, true); hatches(true, true); crowd.clear(); for (const f of foes()) f.actor = false; supplies(); save(3); toast('Checkpoint saved'); });
     put(0, 10, -34, 0);
   }
+
   // ================ last call ================
   function lastCall() {
-    M.phase = 'call'; const b = saint.foe?.ch.p?.[J.chest], at = b ? [clamp(b.x, -9, 9), Math.max(10.3, b.y), clamp(b.z, -54, -25)] : [0, 10.3, -42]; for (const f of foes()) if (!f.dead) f.ch.remove(); lights.set('quiet');
-    const l = []; for (const s of [-1, 1]) for (let i = 0; i < 9; i++) l.push([s * (13 + i % 3 * 1.3), 10, -24 - i * 3.4, s * PI / 2, 'watch']); crowd.place(l); // they never got out
+    M.phase = 'call'; const b = saint.foe?.ch.p?.[J.chest], at = b ? [clamp(b.x, -9, 9), Math.max(10.3, b.y), clamp(b.z, -54, -25)] : [0, 10.3, -42]; for (const f of foes()) f.ch.remove(); api.setFoes([]); lights.set('quiet');
+    const l = []; for (const s of [-1, 1]) for (let i = 0; i < 9; i++) l.push([s * (13 + i % 3 * 1.3), 10, -24 - i * 3.4, s * PI / 2, 'watch']); crowd.place(l);
     show([
-      [3.4, [at[0] + 2.6, at[1] + 1.2, at[2] + 2.6], [at[0] + 1.8, at[1] + 1, at[2] + 2], at, at, 42, () => { say('Dr. Lindqvist', 'I never worked for you, Saint. I was only hungry.', 3.2); near('pa', tA.set(0, 14, -50), 1, 60); }],
-      [4.2, [0, 13.4, -30], [0, 14, -33], [0, 14.4, -51], [0, 14.8, -51], 46, () => { api.sting('call'); say('Dr. Lindqvist', 'Good evening, Vesper. You have all been so patient.', 4); }],
-      [3.8, [11.6, 11.7, -38], [12.2, 11.6, -39], [16.4, 11.2, -44], [16.4, 11, -44], 40, line('Dr. Lindqvist', 'Every one of you has had a little of me. Now I would like it back.', 3.6)],
-      [2.8, [0, 18.4, -24], [0, 17.4, -25.6], [0, 10, -42], [0, 10, -42], 58, () => { lights.set('riot'); play('powerdown'); G.shake = 0.6; say('Dr. Lindqvist', 'Wake up.', 2.4); near('thrallrise', tA.set(0, 11, -36), 1.2, 80); near('crowdscream', tA.set(0, 11, -36), 1, 80); }],
-    ], () => { M.phase = 'riot'; lights.set('riot'); put(P.ch.pos.x, 10, clamp(P.ch.pos.z, -48, -26), 0); if (Math.abs(P.ch.pos.x) > 9) P.ch.pos.x = 0; /* not inside the stairs */ riotDoors(); waveT = 0; saint.clear(); crowd.clear(); api.setFoes(foes().filter(f => !f.dead || (f.ch.remove(), false))); if (!P.guns.drum.have) addItem('gun', at[0], groundAt(at[0], at[2], at[1]), at[2], 0, 'drum', 60); addItem('med', at[0] + 1, 10, at[2], 0); for (let i = 0; i < CALL.riot.first[hard() ? 1 : 0]; i++) { const q = l[i * 2]; rise(q[0], 10, q[2]); } P.hp = Math.max(P.hp, P.maxHp * 0.6); save(4); toast('Checkpoint saved'); talk([0.5, 'Wren', 'Cass, everyone who took Halo just turned. All of them. All at once.', 3.6], [4, 'Wren', 'The freight lift goes down to the old baths. It is behind the stage, in the loading bay. Go!', 3.8]); });
+      [3.8, [at[0] + 2.6, at[1] + 1.2, at[2] + 2.6], [at[0] + 1.8, at[1] + 1, at[2] + 2], at, at, 42, () => { api.sting('call'); near('pa', tA.set(0, 14, -50), 1, 60); say('Saint, recorded', 'Ladies and gentlemen, one last song.', 3.4); }],
+      [4, [0, 13.4, -30], [0, 14, -33], [0, 14.4, -51], [0, 14.8, -51], 46, line('Wren', 'Cass, everyone who took Halo just turned.', 3.2)],
+      [3.4, [11.6, 11.7, -38], [12.2, 11.6, -39], [16.4, 11.2, -44], [16.4, 11, -44], 40, line('Cass', 'Burning the stock did not save them.', 3)],
+      [4.4, [0, 18.4, -24], [0, 17.4, -25.6], [0, 10, -42], [0, 10, -42], 58, () => { lights.set('riot'); play('powerdown'); G.shake = 0.6; say('Wren', 'No. The dose was already in their blood. The freight lift goes down to the old baths. Go.', 4.2); near('thrallrise', tA.set(0, 11, -36), 1.2, 80); near('crowdscream', tA.set(0, 11, -36), 1, 80); }],
+    ], () => { M.phase = 'riot'; lights.set('riot'); put(P.ch.pos.x, 10, clamp(P.ch.pos.z, -48, -26), 0); if (Math.abs(P.ch.pos.x) > 9) P.ch.pos.x = 0; riotDoors(); waveT = 0; saint.clear(); crowd.clear(); for (let i = 0; i < CALL.riot.first[hard() ? 1 : 0]; i++) { const q = l[i * 2]; rise(q[0], 10, q[2]); } P.hp = Math.max(P.hp, P.maxHp * 0.6); save(4); toast('Checkpoint saved'); talk([0.5, 'Wren', 'Keep away from the corners. The storm drain is at the bottom.', 3.6]); });
   }
+
   const up = () => alive().filter(f => f.turned).length;
   function riotStep(dt, p) {
     brood.tokens = CALL.strike[hard() ? 1 : 0];
@@ -197,50 +201,57 @@ export function makeLastCall(api) {
   function ride() {
     for (const f of foes()) f.ch.remove(); api.setFoes([]); brood.clear(); setDoor('lift2', false, true); play('liftgo'); put(0, 10, -83.4, PI);
     show([
-      [3.4, [2.2, 11.9, -85.2], [1.6, 11.8, -85.2], [0, 11.3, -83], [0, 11.3, -81], 58, () => { near('slam2', tA.set(0, 11, -80), 1, 40); G.shake = 0.4; say('Wren', 'There were four hundred people in there.', 3); }],
-      [4.2, [-1.9, 11.7, -84.8], [-1.5, 11.6, -84.6], [0.2, 11.3, -83.2], [0.2, 11.3, -83.2], 40, line('Cass', 'He made this. He can be made to answer for it.', 3.2)],
-      [4.6, [1.7, 11.3, -84.9], [1.4, 11.4, -84.8], [0, 11.2, -83.3], [0, 11.2, -83.3], 34, () => { play('uvon'); say('Wren', 'His own people wore black light down there. There is a lamp on the wall. It fits under your gun. He burns in the sun, so maybe they do too.', 4.4); }],
+      [3.4, [2.2, 11.9, -85.2], [1.6, 11.8, -85.2], [0, 11.3, -83], [0, 11.3, -81], 58, () => { near('slam2', tA.set(0, 11, -80), 1, 40); G.shake = 0.4; say('Wren', 'Keep away from the corners. The storm drain is at the bottom.', 3.4); }],
+      [3.6, [-1.9, 11.7, -84.8], [-1.5, 11.6, -84.6], [0.2, 11.3, -83.2], [0.2, 11.3, -83.2], 40, line('Cass', 'We get the survivors out. Then we finish this.', 3.2)],
+      [4.6, [1.7, 11.3, -84.9], [1.4, 11.4, -84.8], [0, 11.2, -83.3], [0, 11.2, -83.3], 34, () => { play('uvon'); say('Wren', 'Black light will hold the signal down. Take the lamp on the wall; it fits under your gun.', 4.4); }],
     ], arrive);
   }
+
   function arrive() { // under the club
     M.phase = 'baths'; for (const f of foes()) f.ch.remove(); api.setFoes([]); brood.clear(); lights.clear(); M.dyn.forEach(l => { const i = dyn.indexOf(l); if (i >= 0) dyn.splice(i, 1); }); M.dyn.length = 0; for (const o of fire) o.m.removeFromParent(); fire = []; P.lamp = true; M.deep = true; put(0, 5, -83, PI); setDoor('lift1', true, true); setDoor('bath', false, true); setDoor('drain', false, true); blacklights(); brood.load(BATHS); cells(); gifts(); power(); P.charge = 100; refreshGrid(); near('liftstop', P.ch.pos, 1); save(5); toast('Checkpoint saved');
-    talk([1, 'Wren', 'The old city baths. The way out is the storm drain at the bottom, and its gate has no power.', 4.2], [4.4, 'Wren', 'Two breakers: one in the boiler room on this floor, one down in the cistern. They sleep in the dark. Walk softly.', 4.6]);
+    talk([1, 'Wren', 'The old city baths. The way out is the storm drain at the bottom, and its gate has no power.', 4.2], [4.4, 'Wren', 'Two breakers: one in the boiler room, one in the cistern. Walk softly.', 4], [7, 'Wren', 'They sleep in the dark. Noise wakes them.', 3]);
   }
 
   // ================ under the club ================
-  function cells() { for (let i = 0; i < 3; i++) if (!S.freed[i]) { const [x, z] = CELLS[i], ch = new Character(scene, [look('clubf'), look('clubm'), look('clubf')][i], null, 1); ch.pos.set(x + 1.2, 5, z + 0.6); ch.yaw = ch.a.face = -PI / 2; ch.crouch = 1; ch.animate(0.01); captives.push({ i, ch, free: 0, path: null }); } }
-  function free(i) { S.freed[i] = true; const b = refs.bars[i], c = captives.find(q => q.i === i), n = S.freed.filter(Boolean).length; b.on = false; b.box.off = true; refreshGrid(-18, -58, -14, -24); play('lock2'); play('door'); if (c) c.free = 0.01; P.charge = Math.min(100, P.charge + CALL.freed); say('Captive', ['He said it was a party upstairs. Thank you. Thank you.', 'She sings to them. When she sings, they get up again.', 'He left an hour ago, by the water. He was asking about a doctor called Pell.'][i], 4); talk([4.4, 'Wren', n === 3 ? 'That is all of them. Well done.' : 'I will bring the lift down for them.', 2.6]); if (n === 3) { P.maxHp >= 100 && (P.hp = P.maxHp); P.meds = Math.min(rule.meds, P.meds + 1); toast('All three are free. Injector and full health'); } else toast(`Freed ${n} of 3`); save(6); }
+  const CAPTIVES = ['Lio', 'Anja', 'Dr. Sen'];
+  function cells() { for (let i = 0; i < 3; i++) if (!S.freed[i]) { const [x, z] = CELLS[i], ch = new Character(scene, [look('clubm'), look('clubf'), look('clubm')][i], null, 1); ch.pos.set(x + 1.2, 5, z + 0.6); ch.yaw = ch.a.face = -PI / 2; ch.crouch = 1; ch.animate(0.01); captives.push({ i, ch, free: 0, path: null }); } }
+  function free(i) { S.freed[i] = true; const b = refs.bars[i], c = captives.find(q => q.i === i), n = S.freed.filter(Boolean).length; b.on = false; b.box.off = true; refreshGrid(-18, -58, -14, -24); play('lock2'); play('door'); if (c) c.free = 0.01; P.charge = Math.min(100, P.charge + CALL.freed); say(CAPTIVES[i], ["Saint kept a second amplifier under the stage. I can give you the broadcast codes.", 'She sings to them. When she sings, they get up again. She is not hurting them.', 'Pell is at the city hospital. I can get her supplies through.'][i], 4); talk([4.4, 'Wren', n === 3 ? 'That is all of them. Well done.' : 'I will bring the lift down for them.', 2.6]); if (n === 3) { P.maxHp >= 100 && (P.hp = P.maxHp); P.meds = Math.min(rule.meds, P.meds + 1); toast('All three are free. Injector and full health'); } else toast(`Freed ${n} of 3`); save(6); }
+
   function captiveStep(dt) { for (let j = captives.length - 1; j >= 0; j--) { const c = captives[j], h = c.ch; c.sore = Math.max(0, (c.sore || 0) - dt); h.vel.set(0, 0, 0); if (c.free) { c.free += dt; h.crouch += (0 - h.crouch) * Math.min(1, dt * 4); if (!c.path && c.free > 1.2) c.path = findPath(h.pos.x, h.pos.z, 0, -83, undefined, 5, 5) || []; const n = c.path?.[0]; if (n) { const dx = n.x - h.pos.x, dz = n.z - h.pos.z, l = Math.hypot(dx, dz); if (l < 0.4) c.path.shift(); else { h.vel.set(dx / l * 4.6, 0, dz / l * 4.6); h.pos.addScaledVector(h.vel, dt); let a = (Math.atan2(-dx, -dz) - h.yaw) % (PI * 2); if (a > PI) a -= PI * 2; if (a < -PI) a += PI * 2; h.yaw += a * Math.min(1, dt * 10); } } if (c.path && !c.path.length || c.free > 30) { h.remove(); captives.splice(j, 1); continue; } } if (h.pos.distanceTo(P.ch.pos) < 40) h.animate(dt); } }
   function bathStep(dt, p) {
     brood.tokens = CALL.strike[hard() ? 1 : 0];
     CELLS.slice(0, 3).forEach(([, z], i) => { if (!S.freed[i]) station(dt, 'cell' + i, -15.7, 5, refs.bars[i].z, PI / 2, 'Hold to open the cell', 'Forcing the lock', () => free(i), 'cell', 1.3); }); captiveStep(dt);
     if (!S.boiler) station(dt, 'boiler', 20.5, 5, BREAKERS.boiler[2], -PI / 2, 'Hold to throw the breaker', 'Throwing the breaker', () => breaker('boiler')); if (!S.den) station(dt, 'den', 0, 0, -7.4, PI, 'Hold to throw the breaker', 'Throwing the breaker', () => breaker('den'));
-    if (!S.nest && (p.y < 4 || p.y < 5.6 && Math.abs(p.x) < 11.2 && p.z < -29)) { S.nest = true; brood.load(NESTS); once('nest', [0.6, 'Wren', 'So many of them. They are asleep. Leave them that way if you can.', 3.6]); }
-    if (p.z > -30 && p.z < -24 && p.y > 4.5) once('hum', [0, 'Wren', 'Do you hear that? Someone is humming.', 2.8]); if (S.boiler && S.den && p.y < 4.6 && Math.abs(p.x) < 10 && p.z < -28 && p.z > -54) meetSeraph();
+    if (!S.nest && (p.y < 4 || p.y < 5.6 && Math.abs(p.x) < 11.2 && p.z < -29)) { S.nest = true; brood.load(NESTS); once('nest', [0.6, 'Wren', 'They are asleep. Leave them that way if you can.', 3.2]); }
+    if (p.z > -30 && p.z < -24 && p.y > 4.5) once('hum', [0, 'Wren', 'That humming is coming through the speakers. Saint has wired her into them.', 3.6]); if (S.boiler && S.den && p.y < 4.6 && Math.abs(p.x) < 10 && p.z < -28 && p.z > -54) meetSeraph();
     if (once('cells', ...(p.x < -11 && p.z > -57 && p.z < -28 && p.y > 4.5 ? [[0, 'Wren', 'There are people in those cells. Living people.', 3]] : [])) && !(p.x < -11 && p.z > -57 && p.z < -28 && p.y > 4.5)) told.cells = false;
   }
   function breaker(id) { const both = S.boiler || S.den; S[id] = true; play('slam2', 0.8); play('uvhum', 1); G.shake = 0.35; rumble(1, 260); api.sting('step'); api.noise(P.ch.pos, 24); if (id === 'boiler') setDoor('bath', true); power(); refreshGrid(); save(6); toast(both ? 'Both breakers are on. Checkpoint saved' : 'One breaker is on. Checkpoint saved'); talk([0.8, 'Wren', both ? 'That is both. The drain gate is behind the big pool. Cross it, and get out of there.' : id === 'boiler' ? 'Some light again. The other one is right at the bottom, at the south end.' : 'One left, in the boiler room on the floor above, east side.', 3.8]); }
   function meetSeraph() {
     M.phase = 'pre'; brood.clear(); for (const f of foes()) f.ch.remove(); api.setFoes([]); seraph.pose?.();
     show([
-      [4, [0, 2.2, -33], [0, 2.6, -35], [0, 2, -52], [0, 2.4, -52], 44, () => { play('song1'); api.sting('seraph'); say('Seraphine', 'He said I would sing for ever.', 3.6); }],
-      [3.6, [2.4, 1.7, -47.6], [1.6, 1.8, -48.6], [0, 1.6, -52], [0, 1.7, -52], 34, line('Wren', 'The posters. That is Seraphine. She has been missing for a week.', 3.4)],
-      [3.4, [-1.2, 1.9, -36.5], [-0.8, 1.9, -37.6], [0, 1.6, -52], [0, 1.6, -52], 40, line('Seraphine', 'I am so hungry. Please do not make me stop singing.', 3.2)],
+      [4, [0, 2.2, -33], [0, 2.6, -35], [0, 2, -52], [0, 2.4, -52], 44, () => { play('song1'); api.sting('seraph'); say('Wren', 'Saint has wired her voice into the speakers. She is not doing this willingly.', 4); }],
+      [3.6, [2.4, 1.7, -47.6], [1.6, 1.8, -48.6], [0, 1.6, -52], [0, 1.7, -52], 34, line('Seraphine', 'I can hear them. I cannot make them stop.', 3.4)],
+      [3, [-1.2, 1.9, -36.5], [-0.8, 1.9, -37.6], [0, 1.6, -52], [0, 1.6, -52], 40, line('Cass', 'Then we break the speakers.', 2.6)],
+      [2.6, [0, 2.2, -47], [0, 2.1, -48], [0, 1.6, -52], [0, 1.6, -52], 36, line('Seraphine', 'You first.', 1.8)],
     ], () => { M.phase = 'seraph'; put(0, 0, -36, 0); seraph.start(); addItem('ammo', -9.6, 0, -28, 0); addItem('ammo', 9.6, 0, -54, 0); addItem('med', -9.6, 0, -54, 0); addItem('med', 9.6, 0, -28, 0); if (P.guns.flare.have) P.guns.flare.res = Math.max(P.guns.flare.res, 3); save(7); toast('Checkpoint saved'); talk([0.6, 'Wren', 'The old sun lamps round the pool have power. Throw a switch when she is close.', 4]); });
     put(0, 0, -36, 0);
   }
-  function sheIsDead() {
-    M.phase = 'post'; for (const f of foes()) if (!f.dead) { f.ch.remove(); } api.setFoes(foes().filter(f => f.dead)); const a = seraph.at?.() || [0, 0.6, -46];
+
+  function sheSurvives() {
+    M.phase = 'post'; const her = seraph.foe?.(); for (const f of foes()) if (!f.dead && f !== her) f.ch.remove(); api.setFoes(foes().filter(f => f.dead || f === her)); const a = seraph.at?.() || [0, 0.6, -46];
     show([
-      [4, [a[0] + 2, 1.7, a[2] + 2.4], [a[0] + 1.4, 1.4, a[2] + 2], a, a, 36, () => { play('song2'); say('Seraphine', 'Oh. It is quiet.', 3.4); }],
-      [5, [a[0] - 1.4, 1.2, a[2] + 1.8], [a[0] - 1.1, 1.1, a[2] + 1.6], a, a, 30, line('Seraphine', 'He went to find the other doctor. Where the sick people are.', 4.6)],
-      [3.4, [2.4, 1.9, -56.5], [1.4, 1.8, -58], [0, 1.5, -62], [0, 1.5, -62], 44, () => { play('door'); setDoor('drain', true); say('Wren', 'Pell. She means Pell, at the city hospital. The gate is open, Cass.', 3.4); }],
+      [3.6, [a[0] + 2, 1.7, a[2] + 2.4], [a[0] + 1.4, 1.4, a[2] + 2], a, a, 36, () => { play('song2'); say('Seraphine', 'You broke the song.', 3); }],
+      [3.6, [a[0] - 1.4, 1.2, a[2] + 1.8], [a[0] - 1.1, 1.1, a[2] + 1.6], a, a, 30, line('Cass', 'Can you help us stop the rest?', 3.2)],
+      [4.8, [a[0] + 2.2, 1.6, a[2] + 2.8], [a[0] + 1.6, 1.4, a[2] + 2.2], a, a, 36, line('Seraphine', 'Pell has the cure. I have the counter-melody. Take both.', 4.4)],
+      [3.8, [0, 2.1, -76], [0, 2.4, -73], [0, 1.4, -86], [0, 1.6, -86], 50, () => { play('door'); setDoor('drain', true); say('Wren', 'Hospital first. Then the bridge.', 3.4); }],
     ], () => { M.phase = 'drain'; seraph.clear(); setDoor('drain', true, true); refreshGrid(); P.hp = P.maxHp; save(8); toast('Checkpoint saved'); });
   }
+
   function leave() { show([
-    [4.4, [-1.2, 1.7, -78], [-0.6, 1.8, -79.4], [0, 1.4, -86], [0, 1.6, -86], 46, () => { P.ch.vel.set(0, 0, 0); say('Cass', 'How long until sunset?', 2.6); }],
-    [5, [1.5, 1.6, -80.6], [1.2, 1.7, -80.2], [0, 1.6, -83], [0, 1.6, -83], 38, line('Wren', 'Fourteen hours. He will be at the hospital before the lights go on.', 4.6)],
-    [3.6, [0, 2.1, -76], [0, 2.4, -73], [0, 1.4, -86], [0, 1.6, -86], 50, line('Cass', 'Then so will I.', 2.6)],
+    [3.4, [-1.2, 1.7, -78], [-0.6, 1.8, -79.4], [0, 1.4, -86], [0, 1.6, -86], 46, () => { P.ch.vel.set(0, 0, 0); say('Cass', 'Hospital first.', 2.4); }],
+    [4.2, [1.5, 1.6, -80.6], [1.2, 1.7, -80.2], [0, 1.6, -83], [0, 1.6, -83], 38, line('Wren', 'Then the bridge. Saint will not wait.', 3.8)],
+    [3, [0, 2.1, -76], [0, 2.4, -73], [0, 1.4, -86], [0, 1.6, -86], 50, line('Cass', 'Neither will I.', 2.4)],
   ], () => { play('land', 0.6); api.finish(); }); put(0, 0, -83, 0); }
 
   // ================ every frame ================
@@ -253,9 +264,9 @@ export function makeLastCall(api) {
       if (M.phase === 'saint') { lights.set(saint.phase === 2 ? 'show' : 'saint'); if (saint.over && (overT += dt) > 3.2) lastCall(); else if (!saint.over) overT = 0; }
       if (M.phase === 'riot') riotStep(dt, p);
       if (M.phase === 'baths') bathStep(dt, p); else if (captives.length) captiveStep(dt);
-      if (M.phase === 'seraph' && seraph.over) sheIsDead();
+      if (M.phase === 'seraph' && seraph.over) sheSurvives();
       if (M.phase === 'drain' && p.z < -82.6 && Math.abs(p.x) < 3.4 && p.y < 3 && !movie) leave();
-      if (!S.plan && p.y > 19 && M.phase !== 'riot') station(dt, 'plan', -15, 20, -84.9, 0, 'Hold to look at the plan', 'Looking', () => { S.plan = true; say('Wren', 'That is the city hospital. He has circled one ward. And look at the bed, he was here all day, healing.', 4.8); }, 'read'); }
+      if (!S.plan && p.y > 19 && M.phase !== 'riot') station(dt, 'plan', -15, 20, -84.9, 0, 'Hold to look at the plan', 'Looking', () => { S.plan = true; say('Wren', 'That is the city hospital. Pell is there. The evacuation bridge is across the water.', 4.8); }, 'read'); }
     if (!M.film || M.phase === 'call') { gang.step(dt); brood.step(dt); turnStep(dt); } saint.step(dt, rdt); seraph.step(dt, rdt); crowd.step(dt, M.beat);
     fit.step(P.ch, id => S[id] ? 1 : work[id] || 0); rigs(); refs.bars.forEach((b, i) => { if (!b.on && b.g.position.y < 7.4) b.g.position.y = Math.min(7.4, b.g.position.y + dt * 1.8); });
     for (const o of fire) { o.t += dt; const k = 0.7 + 0.3 * Math.sin(o.t * 11 + o.ph) + 0.2 * Math.sin(o.t * 23); o.m.scale.set(1, k * Math.max(0.35, 1 - o.t / 120), 1); if (Math.random() < dt * 5 && Math.abs(p.y - 15) < 4) spray(o.m.position, { x: 0, y: 1, z: 0 }, 1, '#ffb060', { speed: 1.6, size: 0.035, life: 1, g: -1 }); }
@@ -273,22 +284,23 @@ export function makeLastCall(api) {
 
   // ================ words ================
   const ABOUT = {
-    street: 'Dr. Lindqvist went to ground in Vesper, a nightclub built on the old city baths. Saint, who runs it, knows where he is.\n\nThere are several ways in: the front door, the open washroom window in the alley to the west, the deliveries door to the east, or a climb up the skip and the van to the balcony.',
+    street: 'Saint is selling Halo at Vesper, a nightclub built on the old city baths. Get inside, shut down his operation, and find him.\n\nThere are several ways in: the front door, the open washroom window in the alley to the west, the deliveries door to the east, or a climb up the skip and the van to the balcony.',
     club: 'Saint only comes down when he is losing money. Burn the Halo in the packing room at the back of the gallery, or cut the music at the DJ desk on the stage or in the amplifier room upstairs.\n\nEither one brings him to the dance floor. Doing both first makes the fight easier: without the music he loses his bass attack, and without Halo he cannot drink it to come back stronger.\n\nGuards hardly notice you among the dancers. Gunshots send everyone running.',
-    saint: 'Saint fights with a drum gun and never stops being polite. Use the bars and pillars as cover. The lighting rigs over the dance floor can be shot down on him.',
+    saint: 'Saint fights with a drum gun and never stops being polite. Use the bars and pillars as cover. The lighting rigs over the dance floor can be shot down on him. Break his guard and he will run.',
     riot: 'Everyone who took Halo has turned. They get up again unless you execute them or shoot them in the head.\n\nGet behind the stage to the loading bay, call the freight lift, and stay alive until it comes.',
     baths: 'The way out is a storm drain at the bottom of the old baths, and its gate needs both breakers: one in the boiler room on this floor, east side, one at the south end of the cistern below.\n\nAim to use the black light under your gun. It weakens the turned, holds the ones made of mist solid, and keeps the dead down. The flare gun leaves a pool of it. Black lights on the walls are safe places.\n\nSleepers wake to noise, and the blind ones only hear. People are locked in the cells on the west side.',
-    seraph: 'Seraphine was the voice of Vesper. She cannot stand black light. Throw the switch of a sun lamp when she is close to it, then execute her while she is held.',
-    drain: 'Go through the gate behind the pool and out by the storm drain.',
+    seraph: 'Saint has wired Seraphine into the speakers. Black light breaks the signal and holds her still. Use the sun lamps and your weapon light to create openings, then break each phase of the song. She can survive this.',
+    drain: 'Go through the gate behind the pool and out by the storm drain. Pell is waiting at the hospital.',
   };
+
   M.objective = () => {
     const p = P.ch.pos, a = ABOUT[M.phase] || '', o = (short, goal, next = short) => ({ short: M.film ? '' : short, goal, next, text: a });
-    if (M.phase === 'street') return o('Get into Vesper', 'Find out where Lindqvist is', 'Get into the club');
+    if (M.phase === 'street') return o('Get into Vesper', "Shut down Saint's operation", 'Get into the club');
     if (M.phase === 'club') { const g = 'Make Saint come down', done = S.halo || !S.music; if (M.turning) return o('Keep holding', g); return done ? o('Face Saint on the dance floor', g, S.halo && !S.music ? 'Go to the middle of the dance floor' : S.halo ? 'Go to the middle of the dance floor, or cut the music first' : 'Go to the middle of the dance floor, or burn the Halo first') : o('Burn the Halo or cut the music', g, 'Burn the Halo in the packing room, upstairs at the back, or cut the music at the DJ desk'); }
     if (M.phase === 'saint') return o('Defeat Saint', 'Defeat Saint');
     if (M.phase === 'riot') return liftT > 0 ? o(`Hold on until the lift comes, ${Math.ceil(liftT)}`, 'Get out of the club') : liftT < 0 ? o('Get into the lift', 'Get out of the club') : p.z > -62 ? o('Reach the loading bay, behind the stage', 'Get out of the club') : o('Call the freight lift', 'Get out of the club');
     if (M.phase === 'baths') { const n = +S.boiler + +S.den, c = S.freed.filter(Boolean).length, g = `Get out through the storm drain${c ? `. Captives freed, ${c} of 3` : ''}`; return M.turning ? o('Keep holding', g) : n > 1 ? o('Cross the big pool to the drain gate', g) : o(`Turn on the power, ${n} of 2`, g, !S.boiler && !S.den ? 'Throw the breakers: boiler room on this floor, and the south end of the cistern' : S.den ? 'Throw the breaker in the boiler room, upper floor, east side' : 'Throw the breaker at the south end of the cistern'); }
-    if (M.phase === 'seraph') return o('Defeat Seraphine', 'Defeat Seraphine'); if (M.phase === 'drain') return o('Leave by the storm drain', 'Get out'); return o('', '');
+    if (M.phase === 'seraph') return o("Break Seraphine's song", 'Free Seraphine from the signal'); if (M.phase === 'drain') return o('Leave by the storm drain', 'Get out'); return o('', '');
   };
   const all = t => [t, t, t];
   M.hint = () => { // [keyboard, controller, touch] or nothing

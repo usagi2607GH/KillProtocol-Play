@@ -11,6 +11,7 @@ import { setRain } from './fx.js';
 import { held } from './input.js';
 import { SKILL } from './skills.js';
 import { rule } from './tier.js';
+import { say } from './ui.js';
 const V = THREE.Vector3, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = t => t * t * (3 - 2 * t), rand = (a, b) => a + Math.random() * (b - a);
 export const MISSION = {
   cut: 2, // seconds to cut the lock on the balcony door
@@ -42,16 +43,27 @@ const SIREN = [new THREE.Color('#ff5a5a'), new THREE.Color('#5a86ff')], DARK = n
 
 export function makeMission(api) {
   const { G, P, scene, spray, play, near, toast, save, addItem, foes, rumble } = api, tA = new V(), tB = new V();
-  const M = { phase: 'hit', power: true, alarm: false, clock: 0, lit: 0, open: [false, false, false], tan: 0.3, jam: null, full: false, lamps: LAMPS.map(([x, y, z, nx]) => ({ x, y, z, nx, on: false })), near: null, film: null, card: false, turning: null, sound: { rain: 0, hum: 0, siren: 0 }, hot: false };
+  const M = { title: 'Night 1: Before Sunrise', phase: 'hit', power: true, alarm: false, clock: 0, lit: 0, open: [false, false, false], tan: 0.3, jam: null, full: false, lamps: LAMPS.map(([x, y, z, nx]) => ({ x, y, z, nx, on: false })), near: null, film: null, card: false, turning: null, sound: { rain: 0, hum: 0, siren: 0 }, hot: false };
   const doc = M.doc = makeDoctor(api, M);
-  let glass, cutT, open, unlocked, told, ride, sirenT, slide, turned, notchT, blackT, safe, safeT, debris = [], marks = [], bloods = [], fly = [], stage, stageT, lostOne, torchC, chains, beamT, capMark, radioT, kill, lampT, helped, shaftAt, nerveT, shotsLeft, burstT, bursts, chainHp, raised, clean, calmT = 0;
+  let glass, cutT, open, unlocked, told, ride, sirenT, slide, turned, notchT, blackT, safe, safeT, debris = [], marks = [], bloods = [], fly = [], stage, stageT, lostOne, torchC, chains, beamT, capMark, radioT, kill, lampT, helped, shaftAt, nerveT, shotsLeft, burstT, bursts, chainHp, raised, clean, calmT = 0, radio = [], radioBusy = 0;
   M.inSun = p => sunAt(M, p);
+  const tell = (key, ...lines) => { if (helped[key]) return; helped[key] = true; radio.push(...lines); };
+  function words(dt) {
+    if (radioBusy > 0) { radioBusy -= dt; return; }
+    if (!radio.length) return;
+    radio[0][0] -= dt;
+    if (radio[0][0] > 0) return;
+    const [, who, text, t] = radio.shift();
+    say(who, text, t);
+    radioBusy = t;
+    if (who === 'Command' || who === 'Wren') play('beep', 0.2);
+  }
 
   // ================ starting from a checkpoint ================
-  // 0 the balcony, 1 a way to his floor is open, 2 he is dead, 3 he is not, 4 after each winch, 5 the last fight
+  // 0 the balcony, 1 a way to his floor is open, 2 he is down, 3 he has risen, 4 after each winch, 5 the last fight
   M.snap = () => ({ card: M.card, unlocked, open: M.open.slice(), chains: chains.slice(), dead: foes().filter(f => f.dead && f.id !== undefined).map(f => f.id), body: doc.body(), alarm: M.alarm, edgy: M.edgy, raised, clean, key: (c => c && [c.m.position.x, c.y, c.m.position.z])(api.items().find(i => i.type === 'card')), men: M.phase === 'hit' ? [] : survivors(true).map(f => [f.type, ...f.ch.pos.toArray().map(v => +v.toFixed(2)), f.dug ? 1 : 0, f.id ?? -1]), tan: M.tan, helped: { ...helped }, hp: M.phase === 'final' ? Math.round(doc.hp()) : 0 });
   M.load = (n, m = {}) => {
-    const kept = turned && M.phase === 'roof' && n >= 3 && n < 5 ? turned : null; refs.sunrise.visible = refs.glare.visible = false; M.phase = n < 2 ? 'hit' : n < 3 ? 'out' : n < 5 ? 'roof' : 'final'; M.power = n < 3; M.alarm = false; M.edgy = !!m.edgy; raised = !!m.raised; clean = !!m.clean; calmT = 0; M.card = !!m.card; M.open = m.open ? m.open.slice() : [false, false, false]; M.lit = M.open.filter(Boolean).length; M.tan = m.tan || MISSION.tan[0]; M.full = false; M.near = M.film = M.turning = null; chains = m.chains ? m.chains.slice() : [true, true, true]; helped = m.helped || {};
+    const kept = turned && M.phase === 'roof' && n >= 3 && n < 5 ? turned : null; refs.sunrise.visible = refs.glare.visible = false; M.phase = n < 2 ? 'hit' : n < 3 ? 'out' : n < 5 ? 'roof' : 'final'; M.power = n < 3; M.alarm = false; M.edgy = !!m.edgy; raised = !!m.raised; clean = !!m.clean; calmT = 0; M.card = !!m.card; M.open = m.open ? m.open.slice() : [false, false, false]; M.lit = M.open.filter(Boolean).length; M.tan = m.tan || MISSION.tan[0]; M.full = false; M.near = M.film = M.turning = null; chains = m.chains ? m.chains.slice() : [true, true, true]; helped = m.helped || {}; radio = []; radioBusy = 0;
     if (M.lit === 3 && M.phase === 'roof') M.phase = 'final'; if (M.phase === 'final') M.tan = MISSION.tan[4]; M.jam = M.lit === 3 ? chains.map(c => c ? MISSION.jam : WELL1) : null;
     glass = 'shut'; cutT = -1; open = told = sirenT = blackT = safeT = stage = stageT = beamT = lampT = 0; ride = lostOne = null; slide = M.open.map(o => o ? 1 : 0); turned = M.open.map((o, i) => o ? 1 : kept?.[i] < 1 ? kept[i] : 0); safe = null; radioT = nerveT = shotsLeft = burstT = bursts = 0; kill = null; shaftAt = -9; chainHp = [0, 1, 2].map(() => MISSION.chain);
     const g = refs.glass; g.pane.visible = g.lock.visible = true; g.mesh.position.x = 0; g.box.off = g.lockBox.off = false; if (n > 0) { glass = 'open'; open = 1; g.mesh.position.x = 2.55; g.box.off = g.lockBox.off = true; }
@@ -117,17 +129,18 @@ export function makeMission(api) {
     const r = raycast(tA.copy(f.ch.pos).setY(f.ch.pos.y + 0.5), tB.copy(dir).setY(0).normalize(), 1.7, { rail: true, skip: b => !b.rail }); if (r) over(f, tB);
   };
   function over(f, d) { const v = f.ch.rag?.v; if (v) for (const q of v) { q.x += d.x * 4.2; q.z += d.z * 4.2; q.y += 4.6; } } M.over = over;
-  M.took = () => { if (M.phase !== 'hit') return; M.card = true; toast('The captain\'s key'); play('beep'); api.sting('step'); readers(true); save(1); };
-  function alarm() { M.alarm = raised = true; M.edgy = rule.wary; G.alarms++; play('alarm'); const seen = foes().find(f => !f.dead && f.los && f.known && f.type !== 'lind')?.known || P.ch.pos, more = foes().some(f => !f.dead && f.id > 11 && f.id < 16); toast(more ? 'The alarm is out. The guardroom is coming' : 'The alarm is out, but the guardroom is empty'); for (const f of foes()) if (!f.dead && f.state === 'calm' && f.type !== 'lind') { f.state = 'fight'; f.react = rand(0.5, 2); f.path = null; api.know(f, seen, true); } calmT = 0; doc.alarm(); }
-  M.guardDies = (o, dir) => { const c = o.ch; if (o.panic) doc.f.fed = rand(...MISSION.fed); o.dead = true; o.hitBy = undefined; near('slash', c.pos, 0.9); near('scream', c.pos, 0.9, 40); spray(c.p[J.chest], { x: dir.x, y: 0.6, z: dir.z }, 26, '#8d1512', { speed: 5, spread: 0.6, size: 0.045, life: 0.6 }); c.ragdoll(tB.set(dir.x * 6, 3.4, dir.z * 6).clone(), 1.2); };
+  M.took = () => { if (M.phase !== 'hit') return; M.card = true; toast('The captain\'s key'); play('beep'); api.sting('step'); readers(true); save(1); tell('key', [0.4, 'Wren', 'That key opens the office. Try not to wake the whole tower.', 3.4]); };
+  function alarm() { tell('alarm', [0.3, 'Command', 'Cover compromised. Security teams converging.', 3]); M.alarm = raised = true; M.edgy = rule.wary; G.alarms++; play('alarm'); const seen = foes().find(f => !f.dead && f.los && f.known && f.type !== 'lind')?.known || P.ch.pos, more = foes().some(f => !f.dead && f.id > 11 && f.id < 16); toast(more ? 'The alarm is out. The guardroom is coming' : 'The alarm is out, but the guardroom is empty'); for (const f of foes()) if (!f.dead && f.state === 'calm' && f.type !== 'lind') { f.state = 'fight'; f.react = rand(0.5, 2); f.path = null; api.know(f, seen, true); } calmT = 0; doc.alarm(); }
+  M.guardDies = (o, dir) => { const c = o.ch; if (o.panic) { doc.f.fed = rand(...MISSION.fed); tell('panicGuard', [0.2, 'Guard', 'He was dead!', 1.8], [0.1, 'Dr. Lindqvist', 'So did I.', 1.8]); } o.dead = true; o.hitBy = undefined; near('slash', c.pos, 0.9); near('scream', c.pos, 0.9, 40); spray(c.p[J.chest], { x: dir.x, y: 0.6, z: dir.z }, 26, '#8d1512', { speed: 5, spread: 0.6, size: 0.045, life: 0.6 }); c.ragdoll(tB.set(dir.x * 6, 3.4, dir.z * 6).clone(), 1.2); };
 
   // ================ after the kill ================
-  M.fell = b => { if (M.phase !== 'hit') return; M.phase = 'out'; clean = !raised; kill = { t: 0 }; unlocked = true; setDoor('O', true); readers(true); clearItems('card'); capMark?.removeFromParent(); capMark = null; for (const f of foes()) f.cap = false; }; // his body has come to rest
+  M.fell = b => { if (M.phase !== 'hit') return; M.phase = 'out'; clean = !raised; kill = { t: 0 }; unlocked = true; setDoor('O', true); readers(true); clearItems('card'); capMark?.removeFromParent(); capMark = null; for (const f of foes()) f.cap = false; radio.length = 0; radioBusy = 0; tell('research', [0.6, 'Wren', 'He is down. Get back to the balcony.', 3]); }; // his body has come to rest
   function blackout() {
     M.phase = 'dark'; blackT = 1.5; play('powerdown'); stage = 0; stageT = 0; P.slow = false; M.alarm = false;
     if (rule.clean && clean) { P.charge = 100; P.bags = 2; toast('Nobody raised the alarm. Full charge, two blood bags'); }
+    if (clean && survivors().length) tell('spared', [0.6, 'Wren', 'They will remember that you let them live.', 3]);
   }
-  function darkness() { // the lamps are out: the guards who are left lose their heads, and the steel comes down (see M.step)
+  function darkness() { tell('signal', [0.4, 'Wren', 'His signal just moved through the tower. He is hunting by sound.', 3.6]); // the lamps are out: the guards who are left lose their heads, and the steel comes down (see M.step)
     M.power = false; power(false); setDoor('O', true, true); for (const f of survivors()) panicked(f); doc.vanishBody(); trail(); refreshGrid(-16, -70, 16, 4);
   }
   // A pool where he lay, and smears that lead to the nearest wall and up it.
@@ -214,17 +227,18 @@ export function makeMission(api) {
   }
   function opened(i) {
     M.stop(); M.open[i] = true; M.lit++; helped.turn = true; const w = refs.winches[i]; w.light.material.color.set('#4fe0a0'); play('shutter', 1.2); play('slam2', 0.5); api.sting('step'); G.shake = Math.max(G.shake, 0.4); rumble(1, 400); M.sunTo = MISSION.tan[M.lit]; doc.lit(M.lit);
+    if (M.lit === 1) tell('winch1', [0.4, 'Wren', 'Open the roof. Sunlight breaks the signal.', 3]); else if (M.lit === 2) tell('winch2', [0.4, 'Command', 'Roof machinery is not a mission objective.', 2.6], [0.1, 'Cass', 'It is now.', 1.4]); else tell('winch3', [0.4, 'Wren', 'Roof is open. Break the chains and put him in the light.', 3.6]);
     if (M.lit < 3) { save(4); toast(`Checkpoint saved. ${3 - M.lit} ${M.lit === 2 ? 'winch' : 'winches'} left`); return; }
-    M.phase = 'final'; M.jam = [MISSION.jam, MISSION.jam, MISSION.jam]; M.sunTo = MISSION.tan[4]; refs.chains.forEach(c => { c.mesh.visible = c.foot.visible = true; c.box.off = false; }); refreshGrid(-9, -41, 9, -34); clearItems('bag'); P.bags = 0; if (P.ready === 'blood') P.ready = null; doc.toWell(); supplies(); near('slam2', tA.set(0, 12, -40), 1.2, 80); save(5); toast('Checkpoint saved. The roof is stuck');
+    M.phase = 'final'; M.jam = [MISSION.jam, MISSION.jam, MISSION.jam]; M.sunTo = MISSION.tan[4]; refs.chains.forEach(c => { c.mesh.visible = c.foot.visible = true; c.box.off = false; }); refreshGrid(-9, -41, 9, -34); clearItems('bag'); P.bags = 0; if (P.ready === 'blood') P.ready = null; doc.toWell(); supplies(); tell('finalStart', [1, 'Dr. Lindqvist', 'You cannot save them all.', 2.4], [0.1, 'Cass', 'I only have to save the next one.', 2.6]); near('slam2', tA.set(0, 12, -40), 1.2, 80); save(5); toast('Checkpoint saved. The roof is stuck');
   }
   // ================ the chains ================
   M.chainAt = (p, r) => refs.chains.findIndex((c, i) => chains[i] && !c.box.off && Math.hypot(c.x - p.x, c.z - p.z) < r);
   M.chains = () => refs.chains.filter((c, i) => chains[i]); M.left = () => chains.filter(Boolean).length;
   M.snapChain = i => {
     chains[i] = false; const c = refs.chains[i]; c.box.off = true; c.foot.visible = false; fly.push({ m: c.mesh, v: 0, t: 0, keep: true }); play('chain', 1.2); play('slam2', 0.8); G.shake = Math.max(G.shake, 0.6); rumble(1, 400); spray(tA.set(c.x, 1, c.z), { x: 0, y: 1, z: 0 }, 40, '#ffb46a', { speed: 6, spread: 0.8, size: 0.035, life: 0.6 }); refreshGrid(c.x - 1.5, c.z - 1.5, c.x + 1.5, c.z + 1.5);
-    M.jam[i] = WELL1; shaftAt = -9; save(5); toast('More sun, and he is angrier. Checkpoint saved');
+    M.jam[i] = WELL1; shaftAt = -9; save(5); toast('More light, and he is angrier. Checkpoint saved'); tell('chain' + i, [0.4, 'Wren', 'More light. He is weakening.', 2.6]);
   };
-  M.defeat = () => { refs.chains.forEach((c, i) => { if (chains[i]) { chains[i] = false; c.box.off = true; c.foot.visible = false; fly.push({ m: c.mesh, v: 0, t: 0, keep: true }); M.jam[i] = WELL1; } }); beamT = 0.01; doc.beam(); }; // his health is gone: the beam comes down
+  M.defeat = () => { refs.chains.forEach((c, i) => { if (chains[i]) { chains[i] = false; c.box.off = true; c.foot.visible = false; fly.push({ m: c.mesh, v: 0, t: 0, keep: true }); M.jam[i] = WELL1; } }); beamT = 0.01; doc.beam(); radio.length = 0; radioBusy = 0; tell('defeat', [0.6, 'Dr. Lindqvist', 'Saint has the distribution keys. Vesper. Do not let him reach the bridge.', 4.4], [0.1, 'Wren', 'Pell can use this. Saint is at Vesper.', 3.4], [0.1, 'Cass', 'Then we go to Vesper.', 2.2]); }; // his health is gone: the beam comes down
   function beamStep(dt) { // the beam comes down and the light with it
     beamT += dt; const m = refs.jam, k = clamp(beamT / 1.15, 0, 1); m.position.y = -11.9 * k * k; m.rotation.z = 0.12 * Math.sin(k * PI); if (beamT - dt < 1.15 && beamT >= 1.15) { play('slam2', 1.4); play('boom', 0.5); G.shake = 0.9; rumble(1, 700); M.full = true; refs.fallen.off = false; refreshGrid(-14, -43, 14, -37); shaftAt = -9; for (let i = 0; i < 10; i++) spray(tA.set(rand(-13, 13), 0.3, -39.9), { x: 0, y: 0.8, z: 0 }, 10, '#c9b9a0', { speed: 4, spread: 1, size: 0.09, life: 1.6, g: 3 }); }
   }
@@ -232,11 +246,11 @@ export function makeMission(api) {
 
   // ================ blood bags ================
   M.toss = (to, from) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.32, 0.09), lambert({ color: '#a3141d' })); m.position.copy(from); scene.add(m); const T = clamp(from.distanceTo(to) / 11, 0.35, 1.1); fly.push({ m, t: 0, T, from: from.clone(), to }); play('swing', 0.6); helped.toss = true; };
-  function burst(p) { drops(p, 0.5); for (let i = 0; i < 5; i++) drops({ x: p.x + rand(-0.7, 0.7), y: p.y, z: p.z + rand(-0.7, 0.7) }, rand(0.06, 0.16)); spray(p, { x: 0, y: 1, z: 0 }, 26, '#8d1512', { speed: 3, spread: 1, size: 0.05, life: 0.7 }); near('squelch', p, 1.2); noise(p.x, p.z, p.y); if (!M.power) doc.smell(p); }
+  function burst(p) { tell('bloodDistract', [0.2, 'Dr. Lindqvist', 'There you are.', 1.8]); drops(p, 0.5); for (let i = 0; i < 5; i++) drops({ x: p.x + rand(-0.7, 0.7), y: p.y, z: p.z + rand(-0.7, 0.7) }, rand(0.06, 0.16)); spray(p, { x: 0, y: 1, z: 0 }, 26, '#8d1512', { speed: 3, spread: 1, size: 0.05, life: 0.7 }); near('squelch', p, 1.2); noise(p.x, p.z, p.y); if (!M.power) doc.smell(p); }
 
   // ================ every frame ================
   M.step = (dt, rdt) => {
-    const p = P.ch.pos, z = p.z, out = outside(p); M.near = null; M.clock += dt; P.ch.work = null; const day = M.lit > 0 || M.phase === 'dawn'; refs.sunrise.visible = refs.glare.visible = day; refs.sunrise.material.uniforms.day.value = clamp(0.35 + M.lit * 0.22, 0, 1); refs.glare.material.color.setRGB(1, 0.72 + M.lit * 0.05, 0.42 + M.lit * 0.1);
+    const p = P.ch.pos, z = p.z, out = outside(p); M.near = null; M.clock += dt; P.ch.work = null; if (!M.film) words(rdt); const day = M.lit > 0 || M.phase === 'dawn'; refs.sunrise.visible = refs.glare.visible = day; refs.sunrise.material.uniforms.day.value = clamp(0.35 + M.lit * 0.22, 0, 1); refs.glare.material.color.setRGB(1, 0.72 + M.lit * 0.05, 0.42 + M.lit * 0.1);
     // the way in
     if (glass === 'shut') {
       const by = z > -5 && Math.hypot(p.x - 0.7, z + 5) < 2 && p.y < 1; if (by && P.hp > 0) M.near = { t: cutT >= 0 ? `Cutting the lock, ${Math.round(100 * cutT / MISSION.cut)}%` : 'Cut the lock', go: () => { if (cutT < 0) cutT = 0; } };
@@ -258,6 +272,7 @@ export function makeMission(api) {
     for (const d of debris) if (!d.done) { d.v.y -= 12 * dt; d.m.position.addScaledVector(d.v, dt); d.m.rotation.x += d.r.x * dt; d.m.rotation.y += d.r.y * dt; d.m.rotation.z += d.r.z * dt; if (d.m.position.y < d.y + 0.05) { d.m.position.y = d.y + 0.05; d.v.set(d.v.x * 0.4, -d.v.y * 0.25, d.v.z * 0.4); d.r.multiplyScalar(0.4); if (d.v.lengthSq() < 0.3) { d.done = true; d.m.rotation.x = d.m.rotation.z = 0; } } }
     for (let i = fly.length - 1; i >= 0; i--) { const q = fly[i]; q.t += dt; if (q.keep) { q.v += 12 * dt; q.m.position.y -= q.v * dt; if (q.t > 1.6) { q.m.visible = false; q.m.position.y = 0; fly.splice(i, 1); } continue; } const k = Math.min(1, q.t / q.T); q.m.position.lerpVectors(q.from, q.to, k); q.m.position.y += Math.sin(PI * k) * q.T * 1.6; q.m.rotation.x += dt * 9; if (k >= 1) { q.m.removeFromParent(); fly.splice(i, 1); burst(q.to); } }
     if (Math.random() < dt * 4 * M.lit && P.ch.pos.z < -20) { const l = Math.floor(Math.random() * 3); if (M.open[l]) { tA.set(-14 + LANE * (l + Math.random()), rand(1, 14), rand(-45, -27)); if (M.inSun(tA)) spray(tA, { x: 0, y: 0.2, z: 0 }, 1, '#ffe0b0', { speed: 0.15, size: 0.02, life: 3, g: 0 }); } }
+    if (!M.power && P.bags > 0) tell('bagPicked', [0.4, 'Wren', 'His blood carries the signal. Throw it away from your route.', 3.4]);
     doc.step(dt, rdt); M.hot = doc.hot(); fallStep(rdt, p, out);
     // the way out
     if (M.phase === 'dawn') {
@@ -272,9 +287,11 @@ export function makeMission(api) {
     M.sound.wind = (out ? 1 : (1 - deep) * 0.2) * (M.phase === 'dawn' ? 0.5 : 1); M.sound.city = out ? 1 : (1 - deep) * 0.2; M.sound.hum = M.power && M.phase !== 'dawn' ? Math.exp(-p.distanceTo(refs.fridgeAt) / 5) + (M.alarm ? 0.15 : 0) : 0; M.sound.siren = M.phase === 'dawn' ? clamp(sirenT / 6, 0.08, 1) * (0.3 + 0.7 * (1 - clamp((-p.z - 5) / 40, 0, 1))) : 0;
   }
   function hitStep(dt, p) {
+    tell('balcony', [0.6, 'Wren', 'The captain carries the office key. Take it quietly if you can.', 3.4]);
+    if (p.y > 9.5 && p.z < -50) tell('office', [0.2, 'Dr. Lindqvist', 'You are the medic from Block 40.', 2.4], [0.1, 'Cass', 'You made Halo.', 1.6], [0.1, 'Dr. Lindqvist', 'I made a treatment. Saint made it a product.', 3], [0.1, 'Cass', 'People are turning.', 1.8], [0.1, 'Dr. Lindqvist', 'Then help me stop the signal.', 2.2], [0.1, 'Cass', 'Give me the research.', 1.8], [0.1, 'Dr. Lindqvist', 'Take it. Please.', 1.8]);
     const cap = foes().find(f => f.cap && !f.dead); if (cap && capMark) { capMark.position.copy(cap.ch.p[J.pel]).addScaledVector(tA.set(Math.cos(cap.ch.yaw), 0, -Math.sin(cap.ch.yaw)), 0.2); capMark.rotation.y = cap.ch.yaw + PI / 2; }
     if (!unlocked && Math.abs(p.y - 10) < 1 && Math.abs(p.x) < 2.6 && Math.abs(p.z - WELL1) < 1.9) { // the door of his office
-      if (M.card) { unlocked = true; setDoor('O', true); play('beep'); play('door'); refreshGrid(-3, -49, 3, -45); } else if ((told -= dt) <= 0) { told = 6; toast('Locked. The guard captain has the key'); play('empty'); }
+      if (M.card) { unlocked = true; setDoor('O', true); play('beep'); play('door'); refreshGrid(-3, -49, 3, -45); tell('officeOpen', [0.4, 'Wren', 'Lindqvist is inside. Get the research first.', 3]); } else if ((told -= dt) <= 0) { told = 6; toast('Locked. The guard captain has the key'); play('empty'); }
     }
     if (p.y > 9.5 && !outside(p) && !helped.top) { helped.top = true; if (!M.card) { save(1); toast('Checkpoint saved'); } }
     if (!M.alarm && foes().some(f => !f.dead && f.state === 'fight' && f.type !== 'lind' && f.los)) { if ((radioT += dt) > rule.alarm) alarm(); } else radioT = Math.max(0, radioT - dt * 0.5);
@@ -286,7 +303,7 @@ export function makeMission(api) {
     else if ((stage === 0 || stage === 2) && same && d < 3.4 && !lostOne) { stage = 3; stageT = 0; play('creak', 0.8); toast('He is gone'); }
     else if (stage === 3 && (stageT > 2.6 || d > 5.5) && P.mode === 'run') { stage = 4; doc.reveal(); }
   }
-  M.start = () => { // he has shown himself. Up to four of the guards who are left shut themselves in the guardroom. With nobody left, it stands open
+  M.start = () => { tell('hunt', [0.5, 'Wren', 'Crouch. He hears movement before he sees it.', 3]); // he has shown himself. Up to four of the guards who are left shut themselves in the guardroom. With nobody left, it stands open
     M.phase = 'roof'; const men = survivors(), caught = men.filter(f => f.ch.pos.z < WELL1 && f.ch.pos.y < 3), late = men.filter(f => !caught.includes(f) && f.ch.pos.distanceTo(P.ch.pos) > 9 && !clearLine(P.ch.p[J.head], f.ch.p[J.chest], {})).sort((a, b) => a.ch.pos.y - b.ch.pos.y).slice(0, Math.max(0, HOLD.length - caught.length));
     const on = caught.length + late.length > 0; for (const b of refs.barricade) { b.dead = !on; b.mesh.visible = on; b.box.off = !on; } refreshGrid(-16, -70, 16, -44);
     late.forEach((f, i) => { const [, x, z] = HOLD[(caught.length + i) % HOLD.length]; f.ch.pos.set(x, 0, z); }); for (const f of [...caught, ...late]) { f.panic = f.path = null; f.state = 'fight'; f.react = 1; f.known = null; digIn(f); }
@@ -314,32 +331,32 @@ export function makeMission(api) {
   const PLACES = ['guardroom on floor 64', 'cold store on floor 65', 'office on floor 66'];
   // What to do now. short: a few words for the screen. goal, next and text: the mission details on Tab or Select.
   const ABOUT = {
-    hit: 'Dr. Lindqvist works at the top of this tower. Get in from the balcony, go up to his office on floor 66 and kill him.\n\nHis office is locked, and the guard captain has the key. There are two ways in: the glass door on floor 64, or a climb up the front of the building.\n\nGuards who have not noticed you can be taken out quietly. If a fight goes on, one of them calls the others.\n\nYou have two skills. Overclock slows time while it uses up charge. Killchain shoots up to three enemies in view, but everyone hears it.',
-    out: 'He is dead. Go back down to floor 64 and leave by the balcony.',
-    dark: 'The power is out and the steel shutters are down. Something moved upstairs. Go back and look at his body.',
-    roof: 'Dr. Lindqvist did not stay dead, and he hunts you in the dark. Bullets only slow him down, so let the morning sun in. Each of the three winches opens a third of the roof.\n\nHe finds you by sound. Hold still or crouch, and he cannot hear you. Turning a winch is loud and brings him to you.\n\nA blood bag thrown away from you draws him off for a few seconds. Enough bullets drop him to one knee, and so does Killchain.',
+    hit: 'Dr. Lindqvist is treating Halo in the Meridian tower. Get in from the balcony, reach his office on floor 66, and recover his research.\n\nHis office is locked, and the guard captain has the key. There are two ways in: the glass door on floor 64, or a climb up the front of the building.\n\nGuards who have not noticed you can be taken out quietly. If a fight goes on, one of them calls the others.\n\nYou have two skills. Overclock slows time while it uses up charge. Killchain shoots up to three enemies in view, but everyone hears it.',
+    out: 'Lindqvist is down. Go back down to floor 64 and leave by the balcony.',
+    dark: 'The power is out and the steel shutters are down. Lindqvist has risen. Get back to the office and recover the research.',
+    roof: 'Lindqvist has risen and hunts you in the dark. Bullets only slow him down, so let the light in. Each of the three winches opens a third of the roof.\n\nHe finds you by sound. Hold still or crouch, and he cannot hear you. Turning a winch is loud and brings him to you.\n\nA blood bag thrown away from you draws him off for a few seconds. Enough bullets drop him to one knee, and so does Killchain.',
     final: 'The roof is open, but a jammed beam keeps out most of the sun. Break the chains that hold it to let more light in. If he charges into a chain, he breaks it himself.\n\nBait him into the sunlight to stun him, then execute him.',
-    dawn: 'He is gone for good, and the police are here. Go down to floor 64, out to the balcony, and take the zip-line from the railing.',
+    dawn: 'Lindqvist is down and the research is secure. Go down to floor 64, out to the balcony, and take the zip-line to Wren.',
   };
   M.objective = () => {
     const p = P.ch.pos, y = p.y, floor = q => 64 + storey(q + 0.2), say = (short, goal, next = '') => ({ short: ride || M.film ? '' : short, goal, next, text: ABOUT[M.phase] });
     if (M.phase === 'hit') {
-      const goal = 'Kill Dr. Lindqvist'; if (glass === 'shut' && p.z > -5 && (y < 2 || M.clock < 3)) return say('Get inside', goal, 'Get inside through the glass door, or climb the front'); if (unlocked) return y > 9 ? say(goal, goal, 'He is in his office. Kill him') : say('Go up to floor 66', goal, 'Go up to his office on floor 66');
+      const goal = 'Recover Lindqvist\'s research'; if (glass === 'shut' && p.z > -5 && (y < 2 || M.clock < 3)) return say('Get inside', goal, 'Get inside through the glass door, or climb the front'); if (unlocked) return y > 9 ? say(goal, goal, 'He is in his office. Get the research') : say('Go up to floor 66', goal, 'Go up to his office on floor 66');
       if (M.card) return y > 9 ? say('Unlock his office', goal, 'Unlock his office, at the east end of this floor') : say('Go up to floor 66', goal, 'Take the key up to his office on floor 66'); const card = api.items().find(i => i.type === 'card'); if (card) return say(`Pick up the key, floor ${floor(card.y)}`, goal, `Pick up the office key on floor ${floor(card.y)}`);
       const cap = foes().find(f => f.cap && !f.dead); return cap ? say(`Get the captain's key, floor ${floor(cap.ch.pos.y)}`, goal, `Get the key from the guard captain, now on floor ${floor(cap.ch.pos.y)}`) : say('Find the office key', goal, 'Find the office key');
     }
     if (M.phase === 'out') return y > 2 ? say('Go down to floor 64', 'Get out of the tower', 'Go down to floor 64') : say('Leave by the balcony', 'Get out of the tower', 'Go back to the balcony you came in from');
-    if (M.phase === 'dark') { const f = floor(doc.body().y); return stage < 3 ? say(blackT > 0 ? '' : `Go back to the body, floor ${f}`, 'Something is wrong', `Go back to the body on floor ${f}`) : say('He is gone', 'He is gone'); }
+    if (M.phase === 'dark') { const f = floor(doc.body().y); return stage < 3 ? say(blackT > 0 ? '' : `Go back to the office, floor ${f}`, 'Lindqvist has risen', `Go back to the office on floor ${f}`) : say('He is gone', 'Find Lindqvist'); }
     if (M.phase === 'roof') {
       const goal = `Open the roof, ${M.lit} of 3 done`; if (M.turning) return say('Keep holding', goal, 'Keep holding until this part opens'); const todo = [0, 1, 2].filter(i => !M.open[i]);
       if (todo.length === 1 && !todo[0] && refs.barricade.every(b => !b.dead)) return say('Break into the guardroom, floor 64', goal, foes().some(f => f.dug && !f.dead) ? 'The guardroom on floor 64 is blocked. Make him charge through a barricade' : 'The guardroom on floor 64 is blocked. Pull a barricade down');
       return say(todo.length > 1 ? `Turn the winches, ${M.lit} of 3` : `Turn the last winch, floor ${64 + todo[0]}`, goal, `Turn the ${todo.length > 1 ? 'winches' : 'winch'}: ${todo.map(i => PLACES[i]).join(', ')}`);
     }
     if (M.phase === 'final') {
-      const goal = 'Defeat Dr. Lindqvist', n = M.left(); if (beamT) return say('', goal); if (!doc.awake()) return say('Go down the Well, floor 64', goal, 'Go down to the bottom of the Well on floor 64'); if (!doc.hp()) return say(goal, goal); if (doc.open()) return say('Execute him', goal, 'He is stunned. Execute him');
-      return n ? say(`Break the chains, ${3 - n} of 3`, goal, `Break the chains to let in more sun, ${3 - n} of 3 done`) : say('Bait him into the sun', goal, 'Bait him into the sunlight and stun him');
+      const goal = 'Put Lindqvist down', n = M.left(); if (beamT) return say('', goal); if (!doc.awake()) return say('Go down the Well, floor 64', goal, 'Go down to the bottom of the Well on floor 64'); if (!doc.hp()) return say(goal, goal); if (doc.open()) return say('Execute him', goal, 'He is stunned. Execute him');
+      return n ? say(`Break the chains, ${3 - n} of 3`, goal, `Break the chains to let in more light, ${3 - n} of 3 done`) : say('Bait him into the light', goal, 'Bait him into the light and stun him');
     }
-    return p.z > -5 ? say('Take the zip-line', 'Escape', 'Jump onto the zip-line') : y > 2 ? say('Go down to floor 64', 'Escape', 'Go down to floor 64') : say('Reach the balcony', 'Escape', 'Go out to the balcony');
+    return p.z > -5 ? say('Take the zip-line', 'Reach Wren', 'Jump onto the zip-line') : y > 2 ? say('Go down to floor 64', 'Reach Wren', 'Go down to floor 64') : say('Reach the balcony', 'Reach Wren', 'Go out to the balcony');
   };
   const all = t => [t, t, t];
   M.hint = () => { // [keyboard, controller, touch] or nothing
@@ -362,7 +379,7 @@ export function makeMission(api) {
     return null;
   };
   Object.defineProperty(M, 'boss', { get: () => !M.film && !beamT && doc.awake() ? doc.bar() : null });
-  let lastHunt = -9; // the chase music holds on a little after he loses her
+  let lastHunt = -9; // the chase music holds on a little after Lindqvist loses Cass
   Object.defineProperty(M, 'scene', { get: () => { if (M.phase === 'hit') return 'mission'; if (M.phase === 'dawn') return 'dawn'; if (beamT) return null; if (M.phase === 'final') return doc.awake() ? 'boss' : 'dread'; if (M.phase !== 'roof') return 'dread'; if (doc.hunting()) lastHunt = M.clock; return M.clock - lastHunt < 3.5 && M.clock >= lastHunt ? 'chase' : 'dread'; } });
   Object.defineProperty(M, 'edge', { get: () => M.phase === 'final' ? doc.worn() : 0 });
   Object.defineProperty(M, 'sealed', { get: () => glass === 'shut' && P.ch.pos.z > WEST && P.ch.pos.y < 2 }); // nobody inside sees out through the wet glass

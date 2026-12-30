@@ -1,5 +1,5 @@
-// The ten years between the prologue and level 1. Five places on three storeys, played one after another. Ground floor: the hospital and the training hall in front,
-// the hideout behind them. First floor: the hotel. Top floor: the clinic. Nobody walks between them: every door at the end is a jump of years. What happens is in names.js.
+// The List, later on the same night as the prologue. Five places on three storeys, played one after another. Ground floor: the hospital and the training hall in front,
+// the hideout behind them. First floor: the hotel. Top floor: the clinic. Nobody walks between them: every door at the end moves to the next lead. What happens is in names.js.
 import { furnish } from './furnish.js';
 export const id = 'years';
 export const F = [0, 5, 10], X = 14, H = 4.6;
@@ -61,7 +61,7 @@ export function build(k) {
   const block = (x, z, w, d, h = 1.05) => { S(x - w, 0, z - d, x + w, h, z + d, '#c79a3a'); deco(x - w - 0.012, h - 0.16, z - d - 0.012, x + w + 0.012, h - 0.04, z + d + 0.012, DARK); deco(x - w - 0.012, 0, z - d - 0.012, x + w + 0.012, 0.1, z + d + 0.012, DARK); };
   for (const [x, z, w, d, h] of [[-5, -26, 1.3, 0.32], [5, -26, 1.3, 0.32], [0, -29.6, 1.7, 0.36], [-6.6, -32.4, 0.4, 1.4], [6.2, -32.4, 0.4, 1.4], [-3.6, -35.6, 1.2, 0.36], [3.6, -35.6, 1.2, 0.36], [2.7, -32.8, 0.5, 0.5, 2.3]]) block(x, z, w, d, h);
   for (const [x, z] of [[-8.9, -23], [-8.9, -39.6]]) { f.crate(x, z, 0.6, 1.15, '#59646b', '#3d474e'); } f.lockers(false, -20.15, 1, 3.4, 7); f.aid(true, -9.85, -1, -36.6); S(-9.6, 0, -30.4, -8.7, 0.46, -27.4, '#4c5357'); push('nocast', -9.6, 0.013, -22.75, 9.6, 0.02, -22.6, '#c79a3a', true); push('nocast', -9.6, 0.013, -39.4, 9.6, 0.02, -39.25, '#c79a3a', true);
-  for (const x of [-7.2, -4.4, 4.4, 7.2]) { deco(x - 0.35, 0.9, -41.86, x + 0.35, 2.6, -41.79, '#d9d3c4'); deco(x - 0.17, 1, -41.79, x + 0.17, 1.9, -41.77, INK); deco(x - 0.1, 1.94, -41.79, x + 0.1, 2.2, -41.77, INK); } sign('SUBJECT 41', -6, 3.6, -41.82, 2.6, 0.42, '#454b4f', '#c79a3a'); // Sorel was number 40
+  for (const x of [-7.2, -4.4, 4.4, 7.2]) { deco(x - 0.35, 0.9, -41.86, x + 0.35, 2.6, -41.79, '#d9d3c4'); deco(x - 0.17, 1, -41.79, x + 0.17, 1.9, -41.77, INK); deco(x - 0.1, 1.94, -41.79, x + 0.1, 2.2, -41.77, INK); } sign('IMPLANT TRAINING', -6, 3.6, -41.82, 2.6, 0.42, '#454b4f', '#c79a3a');
 
   // ================ the hideout: ground floor, at the back ================
   const B0 = '#59616d', B1 = '#454c58'; floor(-X, -66, X, -43, '#646a74', '#525862', 2.4); wz(-66, -43, -X, H, B0); wz(-66, -43, X, H, B0); wx(-14.15, 14.15, -43, H, B0); wx(-14.15, 14.15, -66, H, B0, [[-1, 1]], 2.5); exit('sorel', -66, '#59626e', B1);

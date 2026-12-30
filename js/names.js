@@ -1,5 +1,5 @@
-// The ten years: what happens in the places of years.js. ward: Cass learns to walk again and hears the price. drill: the implant is tried out.
-// Then three names from the list: marsh (the first), sorel (the one who did this before Cass) and hartmann (who knows what Lindqvist is doing). After that comes level 1.
+// The List: later that same night, before Night 1, in the places of years.js. ward: Cass learns to walk with the implant. drill: he learns to control it.
+// Then three leads from Wren's list of forty missing residents: Marsh, Sorel and Hartmann. After that comes Night 1.
 import * as THREE from 'three';
 import { PLACES } from './years.js';
 import { setDoor } from './level.js';
@@ -19,11 +19,11 @@ export const NAMES = {
   close: 1, slip: 4.5, // seconds Sorel lets Cass stand close before slipping away, and the wait before doing it again
   near: 4.2, // how close Hartmann has to be to speak
 };
-const CARDS = { ward: ['Three months after the fire', 'Learn to walk'], drill: ['Year one', 'Training'], marsh: ['Year two, name 1 of 40', 'Marsh'], sorel: ['Year six, name 23 of 40', 'Sorel'], hartmann: ['Year ten, name 39 of 40', 'Hartmann'] };
+const CARDS = { ward: ['One night before sunrise', 'Learn to walk'], drill: ['The List', 'Training'], marsh: ['The List, name 1 of 40', 'Marsh'], sorel: ['The List, name 23 of 40', 'Sorel'], hartmann: ['The List, name 39 of 40', 'Hartmann'] };
 const W = -PI / 2, OPP = PI / 2; // facing east and west
 const MEN = {
-  ward: [{ t: 'grunt', at: [1.7, 0, -18.1], face: PI - 0.25, look: ['lind'], style: 'lind', actor: true }, { t: 'grunt', at: [-3.6, 0, -9.4], face: W, look: ['pell'], style: 'pell', actor: true }],
-  drill: [{ t: 'grunt', at: [0, 0, -37.8], face: PI, look: ['prisoner'], hp: 60 }, { t: 'grunt', at: [-5.2, 0, -40.4], face: PI, look: ['prisoner'], hp: 60 }, { t: 'smg', at: [5.2, 0, -40.4], face: PI, look: ['prisoner'], hp: 60 }, { t: 'grunt', at: [11.3, 0, -31.6], face: OPP, look: ['lind'], style: 'lind', actor: true, watch: true }, { t: 'grunt', at: [11.3, 0, -33.4], face: OPP, look: ['bodyguard'], style: 'boss', actor: true, watch: true }],
+  ward: [{ t: 'grunt', at: [1.7, 0, -18.1], face: PI - 0.25, look: ['pell'], style: 'pell', actor: true }, { t: 'grunt', at: [-3.6, 0, -9.4], face: W, look: ['bodyguard'], style: 'boss', actor: true }],
+  drill: [{ t: 'grunt', at: [0, 0, -37.8], face: PI, look: ['prisoner'], hp: 60 }, { t: 'grunt', at: [-5.2, 0, -40.4], face: PI, look: ['prisoner'], hp: 60 }, { t: 'smg', at: [5.2, 0, -40.4], face: PI, look: ['prisoner'], hp: 60 }, { t: 'grunt', at: [11.3, 0, -31.6], face: OPP, look: ['pell'], style: 'pell', actor: true, watch: true }, { t: 'grunt', at: [11.3, 0, -33.4], face: OPP, look: ['bodyguard'], style: 'boss', actor: true, watch: true }],
   marsh: [
     { t: 'grunt', route: [[-6.6, 5, -21], [6.8, 5, -21]], look: ['bodyguard'] }, { t: 'grunt', at: [9.9, 5, -18.6], face: W, look: ['bodyguard'] }, // the entrance hall, and one at the bar who faces the bottles
     { t: 'smg', route: [[0, 5, -41.6], [0, 5, -26]], look: ['bodyguard'] }, { t: 'grunt', at: [7.6, 5, -26.6], face: 0.5, look: ['bodyguard'] }, { t: 'grunt', route: [[-11.9, 5, -40.6], [-11.9, 5, -26.4]], look: ['bodyguard'] }, // the corridor, the card room, and the way the staff goes
@@ -37,7 +37,7 @@ const PERCH = [[-9.4, -45.2], [5.8, -45], [-12.4, -50], [12.6, -48.9], [0, -51.6
 
 export function makeNames(api) {
   const { G, P, foes, spray, near, toast, save, rumble } = api, nothing = () => {}, tA = new V();
-  const M = { title: 'The Ten Years', phase: 'ward', power: true, clock: 0, lit: 0, open: [false, false, false], tan: 0.3, jam: null, full: false, lamps: [], near: null, film: null, view: null, turning: null, sealed: false, edgy: false, hot: false, edge: 0, flicker: 0, sound: { rain: 0, hum: 0, siren: 0 } };
+  const M = { title: 'The List', phase: 'ward', power: true, clock: 0, lit: 0, open: [false, false, false], tan: 0.3, jam: null, full: false, lamps: [], near: null, film: null, view: null, turning: null, sealed: false, edgy: false, hot: false, edge: 0, flicker: 0, sound: { rain: 0, hum: 0, siren: 0 } };
   let radio = [], told = {}, begun = false, done = false, leaving = 0, ink = 0, gait = 0, woke = false, gone = null, stage = 0, spared = false, talk = -1, halfway = false, second = 0, crowd = 0, slip = 0;
   M.doc = { foe: nothing, hurt: nothing, struck: () => false, hunting: () => false, awake: () => false, clear: () => { P.carry = 0; P.ch.act = null; M.film = M.view = M.turning = null; fade(0); hushed(); title(); document.body.classList.remove('bare'); } };
   M.prey = () => null; M.riding = () => false; M.took = M.shot = M.toss = M.heard = M.stop = nothing;
@@ -56,11 +56,11 @@ export function makeNames(api) {
     document.body.classList.toggle('bare', M.phase === 'ward'); if (M.phase === 'ward') { P.ch.setWeapon(null); P.carry = NAMES.bars; } for (const k of ORDER) setDoor(k, false, true); if (done) setDoor(M.phase, true, true); api.refreshAll();
   };
   const START = {
-    ward: () => radio.push([1, 'Dr. Lindqvist', 'One step. Hold the bars.', 2.2], [2.4, 'Command', 'Officially you died in that fire. Your mother has buried you.', 3.2], [3.4, 'Cass', 'And not officially?', 1.4], [1.7, 'Command', 'Your new back is ours. You pay for it with ten years.', 3.2], [3.4, 'Cass', 'Ten years of what?', 1.3], [1.6, 'Command', 'Names. Forty of them. Then you go home.', 3]),
-    drill: () => radio.push([1.2, 'Command', 'Three prisoners. Each one goes free if they stop you.', 3.4], [3.6, 'Command', 'Use what we gave you. Slow the world down.', 2.6]),
-    marsh: () => radio.push([1.6, 'Command', 'Your first name is Marsh. The suite at the far end.', 3.2], [3.8, 'Cass', 'What did he do?', 1.6], [2, 'Command', 'You do not ask that.', 2.2]),
-    sorel: () => radio.push([1.6, 'Wren', 'I am Wren. From tonight I am the voice in your ear.', 3.2], [3.6, 'Wren', 'Careful with this one. Sorel has the same implant as you.', 3.4], [3.8, 'Cass', 'Since when?', 1.4], [1.8, 'Wren', 'Since before you.', 2]),
-    hartmann: () => radio.push([1.6, 'Wren', 'Hartmann, a doctor. Unarmed, but the guards are not.', 3.2], [3.6, 'Cass', 'What did he do?', 1.6], [2, 'Wren', 'You have not asked me that in four years.', 2.8], [3, 'Wren', 'He worked for Lindqvist. That is all they told me.', 3]),
+    ward: () => radio.push([1, 'Wren', 'Easy. The implant responds before you do.', 2.6], [2.4, 'Cass', 'Then we go slowly.', 1.8], [1.8, 'Wren', 'One step. Then another.', 2.2]),
+    drill: () => radio.push([1.2, 'Command', 'Training simulation. Three armed subjects.', 3], [3.4, 'Cass', 'Why are we doing this now?', 2], [2, 'Wren', 'Because the streets are not a classroom. Learn the tools before we need them.', 4]),
+    marsh: () => radio.push([1.6, 'Wren', 'Marsh sold Halo to Block 40. He is the first name on our list.', 3.8], [4, 'Cass', 'We find him. We keep moving.', 2.2]),
+    sorel: () => radio.push([1.6, 'Wren', 'Sorel was one of Lindqvist\'s patients. The copies are Echo patterns, not more people.', 4.2]),
+    hartmann: () => radio.push([1.6, 'Wren', 'Hartmann built your implant. He may know how to reverse the signal.', 3.8], [3.8, 'Cass', 'Then we find him.', 1.8], [1.8, 'Wren', 'The guards are armed. He is not.', 2.6]),
   };
 
   // ================ every frame ================
@@ -83,37 +83,37 @@ export function makeNames(api) {
     drill(dt) { // one man first, then two at once
       for (const f of foes()) if (f.watch) { f.state = 'calm'; f.ch.animate(dt); }
       const go = f => { if (f && !f.dead && f.state === 'calm') { f.state = 'fight'; f.react = 0.5; api.know(f, P.ch.pos); } }, [a, b, c] = [0, 1, 2].map(i => foes().find(f => f.id === i)); if (M.clock > 6.4) go(a);
-      if ((!a || a.dead) && !done) { if (!second) { P.charge = 100; once('two', [0.6, 'Command', 'Now two at once. Mark them both.', 2.4]); } second += dt; if (second > 2.8) { if (b && !b.dead && b.state === 'calm') once('deal', [0.1, 'Prisoner', 'They said I go home if I stop you!', 2.6]); go(b); go(c); } }
-      if (!alive().length) finish([1, 'Cass', 'Would you have let them go?', 2], [2.4, 'Command', 'No. Remember that they believed it.', 3]);
+      if ((!a || a.dead) && !done) { if (!second) { P.charge = 100; once('two', [0.6, 'Command', 'Now two at once. Mark them both.', 2.4]); } second += dt; if (second > 2.8) { if (b && !b.dead && b.state === 'calm') once('deal', [0.1, 'Command', 'Two more subjects. Use Overclock and Killchain.', 2.8]); go(b); go(c); } }
+      if (!alive().length) finish([1, 'Cass', 'Next time, warn me before the simulation starts.', 2.8], [3, 'Wren', 'Next time, try not to enjoy it.', 2.4]);
     },
     marsh(dt, rdt, p) {
-      const f = target(); if (!halfway && p.z < -30 && !alive().some(q => q.state === 'fight')) { halfway = true; save(cp()); toast('Checkpoint saved'); } if (p.z < -44 && f && !f.dead && f.state === 'fight') once('pay', [0.2, 'Marsh', 'Whatever they pay you, I will double it!', 2.8]);
-      if (!f || f.dead) finish([1, 'Command', 'One name down. Thirty-nine to go.', 2.8], [3, 'Cass', 'He offered me money.', 2], [2.2, 'Command', 'And you want to go home. That is why we chose you.', 3.4]);
+      const f = target(); if (!halfway && p.z < -30 && !alive().some(q => q.state === 'fight')) { halfway = true; save(cp()); toast('Checkpoint saved'); } if (p.z < -44 && f && !f.dead && f.state === 'fight') once('pay', [0.2, 'Marsh', 'I sell supplies, not people.', 2.4], [2.4, 'Cass', 'You sold the thing that took them.', 2.4], [2.4, 'Marsh', 'Saint pays better than the city.', 2.4]);
+      if (!f || f.dead) finish([1, 'Wren', 'Vesper. Every shipment goes through Saint\'s club. That is our first real lead.', 4.4]);
     },
     sorel(dt, rdt, p) {
-      const f = target(); fade_(dt); if (!f || f.dead) { M.dark = 0; finish([0.8, 'Sorel', 'Count your names, Cass. I had forty too.', 3.4], [4, 'Cass', 'Wren. How long did Sorel work for them?', 2.6], [2.8, 'Wren', 'Eleven years.', 2], [2.2, 'Cass', 'They told us ten.', 2], [2.2, 'Wren', 'I know.', 1.6]); return; }
-      if (f.state === 'calm') { if (M.clock > 12 || p.z < -52) { f.state = 'fight'; f.react = 0.8; api.know(f, p); once('hail', [0.2, 'Sorel', 'So you are the new one.', 2.4]); } } else if (f.state === 'fight' && !f.los && M.clock % 5 < dt) api.know(f, p, true); // always finds Cass again
+      const f = target(); fade_(dt); if (!f || f.dead) { M.dark = 0; finish([0.8, 'Wren', 'Their locator tag points to Hartmann. He may know how to reverse the signal.', 4], [4.2, 'Cass', 'We find him. We keep moving.', 2.4]); return; }
+      if (f.state === 'calm') { if (M.clock > 12 || p.z < -52) { f.state = 'fight'; f.react = 0.8; api.know(f, p); once('hail', [0.2, 'Sorel', 'You hear them too, do you not?', 2.4], [2.4, 'Cass', 'I hear you.', 1.6], [1.6, 'Sorel', 'Then make them stop.', 2]); } } else if (f.state === 'fight' && !f.los && M.clock % 5 < dt) api.know(f, p, true); // always finds Cass again
       fade_(dt); f.floor = gone ? f.hp : stage < 2 ? f.maxHp * NAMES.breaks[stage] : 0; slip -= dt; if (gone) { gone.t -= gone.slip ? dt : rdt; if (gone.t <= 0) { if (gone.slip) { const s = spots(p); gone = null; appear(f, s[0] || PERCH[0]); f.react = 0.3; f.rest = 0.1; } else back(f); } return; }
       if (stage < 2 && f.hp <= f.floor + 0.5) { blink(f); return; }
-      if (f.state === 'fight') { const d = Math.hypot(f.ch.pos.x - p.x, f.ch.pos.z - p.z), struck = f.hitBy === 'melee' && f.hp < (f.was ?? f.hp); f.was = f.hp; crowd = d < 3 ? crowd + dt + (struck ? 0.6 : 0) : Math.max(0, crowd - dt); if (crowd > NAMES.close && slip <= 0) { crowd = 0; slip = NAMES.slip; gone = { t: 0.45, slip: true }; hide(f); once('slip', [0.3, 'Wren', 'You cannot hold Sorel down. Shoot when they come back.', 3]); } }
+      if (f.state === 'fight') { const d = Math.hypot(f.ch.pos.x - p.x, f.ch.pos.z - p.z), struck = f.hitBy === 'melee' && f.hp < (f.was ?? f.hp); f.was = f.hp; crowd = d < 3 ? crowd + dt + (struck ? 0.6 : 0) : Math.max(0, crowd - dt); if (crowd > NAMES.close && slip <= 0) { crowd = 0; slip = NAMES.slip; gone = { t: 0.45, slip: true }; hide(f); once('slip', [0.3, 'Wren', 'The copies are Echo patterns. Shoot when Sorel comes back.', 3]); } }
     },
     hartmann(dt, rdt, p) {
-      if (p.x < -2.8 && p.z < -21 && p.z > -39) once('beds', [0.4, 'Cass', 'These people are strapped down, Wren.', 2.6], [2.8, 'Wren', 'Keep moving. You are there for one name.', 2.6]); const f = target(); if (spared && !f) { finish(...LAST(true)); return; } if (!f || f.dead) { if (spared) { finish(...LAST(true)); return; } finish(...(talk > 0 || told.heard ? LAST(false) : [[1, 'Wren', 'There are notes on his desk. He wanted to warn someone.', 3], [3.2, 'Wren', 'Lindqvist is testing on people again. The ones in your fire were his patients too.', 4.4], [4.6, 'Wren', 'His serum leaves the tower at sunrise.', 2.8], ...LAST(false)])); return; }
+      if (p.x < -2.8 && p.z < -21 && p.z > -39) once('beds', [0.4, 'Cass', 'These people are Halo patients.', 2.4], [2.6, 'Wren', 'Pell will want Hartmann\'s notes. Keep moving.', 3]); const f = target(); if (spared && !f) { finish(...LAST(true)); return; } if (!f || f.dead) { finish(...LAST(!!spared)); return; }
       const c = f.ch, d = Math.hypot(c.pos.x - p.x, c.pos.z - p.z); f.state = 'calm'; c.vel.set(0, 0, 0); c.crouch += (0 - c.crouch) * Math.min(1, dt * 5);
       if (spared) { walkOut(f, dt); return; }
-      if (talk < 0 && d < NAMES.near && p.z < -56 && !alive().some(q => q.state === 'fight' && q.los)) { talk = 0; radio.length = 0; if (!told.heard) { told.heard = true; radio.push([0.2, 'Hartmann', 'That back. I helped to build it.', 2.6], [2.8, 'Hartmann', 'Lindqvist is testing on people again. Like the ones in your fire.', 3.8], [4, 'Cass', 'They were his patients?', 1.8], [2, 'Hartmann', 'All of them. At sunrise his serum leaves the tower, for the whole city.', 4.2], [4.4, 'Hartmann', 'Do what they sent you for. Or let me go.', 3]); } }
-      if (talk >= 0) { talk += dt; turnTo(c, Math.atan2(c.pos.x - p.x, c.pos.z - p.z), dt * 5); if (!radio.length && d < 3.6) M.near = { t: 'Let Hartmann go', go: () => { spared = true; f.gone = 0; radio.length = 0; hushed(); radio.push([0.2, 'Cass', 'Go. Do not come back here.', 2.2]); finish(...LAST(true)); } }; }
+      if (talk < 0 && d < NAMES.near && p.z < -56 && !alive().some(q => q.state === 'fight' && q.los)) { talk = 0; radio.length = 0; if (!told.heard) { told.heard = true; radio.push([0.2, 'Hartmann', 'I built your implant. I can help you control it, or I can help Pell finish a cure.', 4.2], [4.2, 'Cass', 'Which one saves the people outside?', 2.4], [2.4, 'Hartmann', 'The cure. But I need to leave this room alive.', 3]); } }
+      if (talk >= 0) { talk += dt; turnTo(c, Math.atan2(c.pos.x - p.x, c.pos.z - p.z), dt * 5); if (!radio.length && d < 3.6) M.near = { t: 'Let Hartmann go', go: () => { spared = true; f.gone = 0; radio.length = 0; hushed(); finish(...LAST(true)); } }; }
       c.aim.set(-Math.sin(c.yaw), 0, -Math.cos(c.yaw)); c.animate(dt);
     },
   };
-  const LAST = let_ => [let_ ? [2.6, 'Wren', 'I will write that the doctor is dead.', 2.6] : [1, 'Wren', 'Thirty-nine.', 1.8], [3, 'Wren', 'The last name just came in. It is Lindqvist.', 3.2], [3.4, 'Cass', 'Good.', 1.4], [1.6, 'Wren', 'You never say that.', 2], [2.4, 'Cass', 'Get me to his tower before sunrise.', 2.6]];
+  const LAST = let_ => [...(let_ ? [[0.4, 'Cass', 'Go to Pell. We will need you.', 2.4], [2.6, 'Wren', 'I will mark him as missing.', 2.2]] : [[0.6, 'Wren', 'I have his notes. It is not the same as having him.', 3], [3.2, 'Cass', 'Then we make the notes count.', 2.4]]), [4.4, 'Wren', 'Lindqvist\'s tower is next. He built Halo. He may know how to stop it.', 4], [4.2, 'Cass', 'Then we get his research.', 2.4]];
 
-  function wake() { woke = true; P.ch.act = null; P.carry = NAMES.freed; P.plain = false; document.body.classList.remove('plain'); api.skills(); play('on'); play('pulse', 0.4); rumble(0.6, 300); G.shake = 0.25; radio = radio.filter(l => l[1] !== 'Dr. Lindqvist'); radio.push([radio.length ? 1.6 : 0.6, 'Protocol', 'Kill Protocol is running.', 2.4], [2.6, 'Dr. Lindqvist', 'There. Let go of the bars.', 2.4]); }
+  function wake() { woke = true; P.ch.act = null; P.carry = NAMES.freed; P.plain = false; document.body.classList.remove('plain'); api.skills(); play('on'); play('pulse', 0.4); rumble(0.6, 300); G.shake = 0.25; radio.push([radio.length ? 1.6 : 0.6, 'Command', 'Kill Protocol is running.', 2.4], [2.6, 'Cass', 'Why does it say kill?', 1.8], [1.8, 'Wren', 'Because the person who named it was not a medic. Ignore the label and watch the signal.', 4.2]); }
   const vanish = (f, n) => { spray(tA.copy(f.ch.pos).setY(f.ch.pos.y + 1), { x: 0, y: 0.4, z: 0 }, n, '#9fd0ff', { speed: 5, size: 0.06, life: 0.5 }); near('pulse', f.ch.pos, 0.8); };
   const hide = f => { f.actor = true; f.burst = f.tell = f.stag = 0; f.kb = f.path = null; f.ch.group.visible = false; vanish(f, 40); };
   function blink(f) { // Sorel does what Cass can do: gone in a flash, and somewhere else. The second time the lights go too
     stage++; gone = { t: NAMES.blink }; hide(f); M.flicker = 1.4; G.shake = 0.3; if (stage > 1) { M.dark = 1; play('off', 1); }
-    radio.length = 0; radio.push(stage === 1 ? [0.3, 'Sorel', 'Ten years, they said. Then you go home.', 3] : [0.3, 'Sorel', 'I did my ten years. Look who came to the door.', 3.2]); save(cp());
+    radio.length = 0; radio.push(stage === 1 ? [0.3, 'Sorel', 'They said it would not hurt.', 2.6] : [0.3, 'Sorel', 'They lied.', 1.8]); save(cp());
   }
   const spots = p => PERCH.map(q => [q, Math.hypot(q[0] - p.x, q[1] - p.z)]).filter(q => q[1] > 6 && q[1] < 19).sort(() => Math.random() - 0.5).map(q => q[0]);
   function appear(f, s) { const p = P.ch.pos; f.actor = false; f.ch.pos.set(s[0], 0, s[1]); f.ch.group.visible = true; f.stag = f.stun = 0; f.state = 'fight'; f.react = 0.5; f.rest = 0.5; api.know(f, p); f.ch.yaw = Math.atan2(s[0] - p.x, s[1] - p.z); f.ch.animate(0.01); near('dive', f.ch.pos, 1); spray(tA.copy(f.ch.pos).setY(1), { x: 0, y: 0.4, z: 0 }, 24, '#9fd0ff', { speed: 3, size: 0.05, life: 0.4 }); }
@@ -131,12 +131,12 @@ export function makeNames(api) {
 
   // ================ what to do ================
   const ABOUT = {
-    ward: 'Cass broke an order to bring three people out of the fire, and lost the use of both legs. The implant gives them back. The price is ten years.', drill: 'The implant slows time and marks targets. Try both on three men who were promised their freedom.',
-    marsh: 'The first of forty names. Take the hotel quietly or loudly. Only Marsh has to die.', sorel: 'Sorel had the implant before Cass, and moves the same way. After every few wounds, Sorel vanishes and comes back somewhere else, with copies that break in one hit.', hartmann: 'The guards are armed and Hartmann is not. Hear him out, then decide.',
+    ward: 'Cass broke the withdrawal order to bring three people out of the fire. Wren pulled him from the rubble, and Pell\'s experimental implant lets him walk again. It may also connect him to Halo.', drill: 'The implant slows time and marks targets. Learn Overclock and Killchain on three armed training subjects before Cass returns to the streets.',
+    marsh: 'Marsh sold Halo to Block 40 and is the first name on Wren\'s list of missing residents. Take the hotel quietly or loudly. Only Marsh has to die.', sorel: 'Sorel was Lindqvist\'s patient. The copies are Echo patterns, not more people. After every few wounds, Sorel vanishes and returns with copies that break in one hit.', hartmann: 'Hartmann built Cass\'s implant and may know how to reverse the signal. The guards are armed and Hartmann is not. Hear him out, then decide whether to spare him.',
   };
   M.objective = () => {
     const say_ = (short, goal, next = short) => ({ short: leaving ? '' : short, goal, next, text: ABOUT[M.phase] }), f = target(); if (done) return radio.length ? say_('', 'Leave') : say_(M.phase === 'ward' ? 'Go through the door' : M.phase === 'hartmann' ? 'Go to the tower' : 'Leave by the open door', 'Leave', 'The door at the far end is open');
-    if (M.phase === 'ward') return say_(woke ? '' : 'Walk', 'Learn to walk again', 'Walk to the end of the bars'); if (M.phase === 'drill') return say_('Beat the three men', 'Training'); if (M.phase === 'marsh') return say_('Kill Marsh, at the far end', 'Marsh', 'Marsh is in the suite at the far end. The rest of the men are optional'); if (M.phase === 'sorel') return say_(f?.state === 'calm' ? 'Find Sorel' : 'Kill Sorel', 'Sorel');
+    if (M.phase === 'ward') return say_(woke ? '' : 'Walk', 'Learn to walk', 'Walk to the end of the bars'); if (M.phase === 'drill') return say_('Beat the three men', 'Training'); if (M.phase === 'marsh') return say_('Kill Marsh, at the far end', 'Find Marsh', 'Marsh is in the suite at the far end. The rest of the men are optional'); if (M.phase === 'sorel') return say_(f?.state === 'calm' ? 'Find Sorel' : 'Stop Sorel', 'Make the voices stop');
     return talk >= 0 ? say_('Kill Hartmann, or let him go', 'Hartmann') : say_('Reach Hartmann, last room', 'Hartmann', 'He is in the last room. Get past the guards, or through them');
   };
   M.hint = () => {

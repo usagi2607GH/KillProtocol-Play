@@ -1,4 +1,4 @@
-// The prologue: a block of flats, ten years before level 1. Three storeys of homes along one corridor, back stairs from the ground floor to the first,
+// The prologue: a block of flats earlier on the same night as Night 1. Three storeys of homes along one corridor, back stairs from the ground floor to the first,
 // front stairs from there to the top. It is played twice: whole, and then on fire. What happens in it is in prologue.js.
 import * as THREE from 'three';
 export const id = 'flats';

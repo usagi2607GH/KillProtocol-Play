@@ -1,7 +1,7 @@
-// Saint, who owns Vesper and thinks he owns the doctor. BOSS 1, in the hall over the dance floor. He is polite throughout.
+// Saint, who owns Vesper and sells Halo. BOSS 1, in the hall over the dance floor. He is polite throughout.
 //   1  The host: he walks, with bouncers in front of him, and the drum gun plays the beat: three volleys and a rest. Every fourth bar he sweeps the whole room at chest height
 //   2  The show: the lights go down. He runs between the gallery and the floor, his gold pin the only thing that gives him away, and a follow spot looks for Cass. In the spot he does not miss. The bass drop is a ring along the floor
-//   3  The doctor's medicine: he drinks Halo and comes in close
+//   3  The last dose: he drinks Halo and comes in close
 // What the player did before the fight counts: with M.noMusic there is no bass drop and he loses the beat, with M.noHalo there is nothing to drink and he is an old man with a heavy gun.
 // A lighting rig shot down on him floors him, once for each rig. Enough damage in a short time does too, and then the knife can reach him.
 import * as THREE from 'three';
@@ -30,20 +30,22 @@ export const SAINT = {
   truss: { y: 18, wait: 0.35, r: 2.7, dmg: 190, stun: 4.4 },
 };
 const LINES = {
-  start: ['Good evening. We are at capacity, I am afraid.', 'You could have used the front desk.'],
-  host: ['Mind the floor. It is new.', 'Do keep to the beat.', 'My compliments to your tailor.', 'You are frightening my guests.', 'I would offer you a drink, but look at the mess.'],
-  dark: ['Lights, please.', 'Up here.', 'Over here. No, here.', 'I do love this part of the evening.', 'Follow the light. It is following you.'],
-  drop: ['And here it comes.', 'Wait for it.', 'Everybody down.'],
-  halo: ['The house special. Forgive me.'], none: ['You burned all of it. That was unkind.'],
-  close: ['Pardon me.', 'Do hold still.', 'He said it would feel like this.', 'I feel quite marvellous.', 'So sorry.'], tired: ['One moment. My knees.', 'I am too old for this.', 'You are very rude, you know.'],
-  truss: ['That was imported.', 'I am going to have to charge you for that.', 'Not the lights.'], stun: ['How embarrassing.', 'A moment, please.'],
-  hit: ['Cover that up. People are staring.', 'Please stay for the last song.'], mute: ['You turned off my music. Have you any idea what silence costs in here?'],
-  end: ['He works for me, you know. The doctor. ...He does, does he not?'],
+  start: ['You are not on the guest list.', 'I can fix that. It will cost you.'],
+  host: ['Mind the floor.', 'Do keep to the beat.', 'You are frightening my guests.'],
+  dark: ['Lights, please.', 'Follow the light. It is the only thing here that loves you.'],
+  drop: ['Everybody down. This is my favorite song.'],
+  halo: ['One dose, and you will never feel alone again.'], none: ['You burned my stock. That was unkind.'],
+  close: ['Pardon me.', 'Do hold still.'], tired: ['One moment. My knees.'],
+  truss: ['That was imported.'], stun: ['How embarrassing.'],
+  hit: ['People are staring.'], mute: ['You turned off my music. Do you know what silence costs?'],
+  end: ['This is not over. I have a bridge to catch.'],
 };
 
 export function makeSaint(api, M, { HALL, TRUSSES, gang = M.gang }) {
   const { G, P, scene, near, ring, spray } = api, L = makeLegs(api), tA = new V(), tB = new V(), tC = new V(), T = SAINT, S = { over: false, phase: 0, foe: null, waves: [], trusses: TRUSSES.map(([x, z]) => ({ x, z, y: T.truss.y, state: 0, t: 0 })) }; let f = null, quiet = 0, lastLine = '', fell = false, men = [];
   const bt = { t: 0, n: 0, base: 0, bar: null }, GOLD = new THREE.Color('#ffc46a'), WHITE = new THREE.Color('#fff2f8'), HOT = new THREE.Color('#ff4fb0');
+  const serumCase = new THREE.Group(), caseBody = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.24, 0.12), new THREE.MeshLambertMaterial({ color: '#d8d0bd' })), caseHandle = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.015, 6, 12, Math.PI), new THREE.MeshLambertMaterial({ color: '#454b4f' }));
+  caseHandle.position.y = 0.14; serumCase.add(caseBody, caseHandle); serumCase.position.set(0.38, 0.82, -0.05); serumCase.visible = false;
   api.FOE.saint = { hp: T.hp, look: lookOf('saint'), gun: 'drum', speed: 3, dmg: T.round, burst: [0, 0], gap: 1, rest: [9, 9], min: 6, max: 14, tough: true, noExec: true };
   const talk = (key, t = 3, now = false) => { if (!now && quiet > 0) return; let l = pickOf(LINES[key]); if (l === lastLine) l = LINES[key][(LINES[key].indexOf(l) + 1) % LINES[key].length]; lastLine = l; say('Saint', l, t); quiet = rand(9, 14); };
 
@@ -80,11 +82,11 @@ const l = { host: { amb: 0.5, gain: 1.75, rim: { c: '#ffd9a0', k: 0.45 }, view: 
   S.start = from => { S.over = false; arrive(from || { x: 0, y: HALL.stage.y, z: HALL.stage.z0 - 2 }, T.hp); part(1); talk(M.noMusic ? 'mute' : 'start', 4, true); };
   S.snap = () => ({ phase: S.phase, hp: f ? Math.round(f.hp) : 0, trusses: S.trusses.map(t => t.state > 0), over: S.over });
   S.load = s => { S.clear(); S.over = !!s?.over; s?.trusses?.forEach((v, i) => { if (v) Object.assign(S.trusses[i], { state: 2, y: HALL.y + 0.3 }); }); if (S.over || !s?.phase) return; arrive({ x: 0, y: HALL.y, z: -46 }, s.hp); part(s.phase, true); };
-  S.clear = () => { for (const w of S.waves) { w.m.removeFromParent(); w.m.material.dispose(); } S.waves.length = 0; for (const l of [pin, flash, spot]) put(l, false); pinDot.visible = cone.visible = pool.visible = spot.on = false; if (S.phase) mood(null); S.phase = 0; S.foe = f = null; men = []; bt.t = bt.base = 0; bt.bar = null; bt.bars = 0; for (const t of S.trusses) Object.assign(t, { state: 0, t: 0, y: T.truss.y }); };
+  S.clear = () => { serumCase.removeFromParent(); serumCase.visible = false; for (const w of S.waves) { w.m.removeFromParent(); w.m.material.dispose(); } S.waves.length = 0; for (const l of [pin, flash, spot]) put(l, false); pinDot.visible = cone.visible = pool.visible = spot.on = false; if (S.phase) mood(null); S.phase = 0; S.foe = f = null; men = []; bt.t = bt.base = 0; bt.bar = null; bt.bars = 0; for (const t of S.trusses) Object.assign(t, { state: 0, t: 0, y: T.truss.y }); };
   S.bar = () => !f || S.over || f.dead ? null : { name: 'Saint', hp: f.hp, maxHp: f.maxHp, shield: 0, stun: f.open ? clamp(f.mt / f.mT, 0, 1) : clamp(f.reel / T.stunAt, 0, 1), open: f.open };
   function arrive(p, hp) {
-    api.FOE.saint.look = lookOf('saint'); f = S.foe = api.spawn('saint', p.x, p.z, 0, null, true, Math.atan2(p.x - P.ch.pos.x, p.z - P.ch.pos.z), p.y); f.ch.a.style = STYLES.saint; f.voice = { hurt: 'sainthurt', gap: 2.2 }; f.hp = hp; f.maxHp = T.hp; Object.assign(f, { noExec: true, open: false, reel: 0, brace: 0, painT: 1e9, mode: 'host', mt: 0, mT: 1, left: 0, cool: 0, cd: 1.5, rushT: 2, fanT: 5, slamT: 6, perch: null, took: 0, lostT: 0, state: 'fight' });
-    f.brain = dt => { mind(dt); return true; }; f.onHurt = hurt; f.onDeath = dir => fall(dir); bt.bars = 0;
+    api.FOE.saint.look = lookOf('saint'); f = S.foe = api.spawn('saint', p.x, p.z, 0, null, true, Math.atan2(p.x - P.ch.pos.x, p.z - P.ch.pos.z), p.y); f.ch.a.style = STYLES.saint; f.voice = { hurt: 'sainthurt', gap: 2.2 }; f.hp = hp; f.maxHp = T.hp; Object.assign(f, { nonlethal: true, noExec: true, open: false, reel: 0, brace: 0, painT: 1e9, mode: 'host', mt: 0, mT: 1, left: 0, cool: 0, cd: 1.5, rushT: 2, fanT: 5, slamT: 6, perch: null, took: 0, lostT: 0, state: 'fight' });
+    f.brain = dt => { mind(dt); return true; }; f.onHurt = hurt; f.onDefeat = () => escape(); bt.bars = 0;
   }
   // Someone from the gang comes in by whichever door Cass cannot see.
   function send(kind, o = {}) {
@@ -110,22 +112,27 @@ const l = { host: { amb: 0.5, gain: 1.75, rim: { c: '#ffd9a0', k: 0.45 }, view: 
 
   // ================ being hurt ================
   function hurt(dmg, head, dir, pt, src) {
-    const c = f.ch; f.kb = null; if (src === 'execute') { const last = f.mode === 'dying' || S.phase === 3 && f.hp <= T.exec; f.floor = last ? 0 : Math.max(S.phase < 3 ? T.hp * T.parts[S.phase - 1] : 1, f.hp - T.exec); if (!last) { f.after = true; } return; }
-    if (f.mode === 'dying') { if (f.mT - f.mt < 0.9 || src === 'melee' && f.mT - f.mt < 1.2) return false; f.floor = 0; return 9999; }
+    const c = f.ch; f.kb = null; if (f.escaped || S.over) return false; if (src === 'execute') { const last = f.mode === 'dying' || S.phase === 3 && f.hp <= T.exec; if (last) { escape(); return false; } f.floor = Math.max(S.phase < 3 ? T.hp * T.parts[S.phase - 1] : 1, f.hp - T.exec); f.after = true; return; }
+    if (f.mode === 'dying') { if (f.mT - f.mt < 0.9 || src === 'melee' && f.mT - f.mt < 1.2) return false; escape(); return false; }
     if (f.next || f.mode === 'drink' || f.mode === 'bow' || fell) { api.hitMark('block'); return false; }
     let k = (S.phase === 3 && M.noHalo ? T.weak : T.armor[S.phase - 1]) * rule.armor; if (f.mode === 'flit') k *= T.running; if (f.open) k *= T.down; if (src === 'blast') k *= T.blast; if (src === 'chain') k *= 0.8; const d = dmg * k; f.took += d; if (!f.open && f.brace <= 0) { f.reel += d * (head ? 1.6 : 1); f.calm = 1.8; if (f.reel >= T.stunAt) kneel(T.stun); } if (Math.random() < 0.05) talk(S.phase === 3 && !M.noHalo ? 'close' : 'hit'); return d;
   }
   function kneel(t, line = 'stun') { const c = f.ch; if (f.next || f.mode === 'dying') return; start('stun', t); f.reel = 0; f.left = 0; f.open = true; f.noExec = false; f.stag = 0; f.way = null; f.knee = { move: EXEC.kneel, t: 0.12 }; c.flinch = { dir: tC.copy(c.pos).sub(P.ch.pos).setY(0).normalize().clone(), kind: 2, dur: 0.5 }; near('land', c.pos, 1.1, 40); ring(c.pos, 1.5, '#ffd27a'); G.stop = Math.max(G.stop, 0.07); G.shake = Math.max(G.shake, 0.3); api.rumble(0.8, 160); talk(line, 2.6, true); P.charge = Math.min(100, P.charge + rule.knee); }
   function up(rest) { f.open = false; f.noExec = true; f.ch.victim = null; f.brace = T.brace; f.mode = S.phase === 3 ? 'stalk' : 'host'; f.cd = rest; f.rushT = Math.max(f.rushT, 1.4); f.took = 0; f.perch = null; f.way = null; if (S.phase === 2) flit(); }
 
-  function fall(dir) { // for good
-    S.over = true; for (const l of [pin, flash, spot]) put(l, false); pinDot.visible = cone.visible = pool.visible = spot.on = false; mood(null); haloEyes(f.ch, false); f.open = false; S.phase = 0; for (const w of S.waves) w.far = Math.min(w.far, w.R + 2); S.onEnd?.(f, dir);
+  function escape() { // beaten, not killed: he runs for the service tunnel with a case
+    const c = f.ch; S.over = true; f.escaped = true; f.dead = false; f.hp = Math.max(1, f.hp); f.open = false; f.noExec = true; f.exec = null; c.victim = null; c.act = null; c.vel.set(0, 0, 0); f.escapeT = 0; c.group.add(serumCase); serumCase.visible = true;
+    for (const l of [pin, flash, spot]) put(l, false); pinDot.visible = cone.visible = pool.visible = spot.on = false; mood(null); haloEyes(c, false); S.phase = 0; for (const w of S.waves) w.far = Math.min(w.far, w.R + 2); S.onEnd?.(f, null);
   }
-  function drop() { const c = f.ch, d = tC.set(-Math.sin(c.yaw), 0, -Math.cos(c.yaw)).clone(); c.victim = null; c.act = null; f.dead = true; G.kills++; near('mandie', c.pos, 1.1, 50, { rate: 0.88 }); c.ragdoll(d.multiplyScalar(1.4), 1.3); fall(d); M.killed?.(f, d); }
+  function escapeStep(dt) {
+    const c = f.ch, dx = 18 - c.pos.x, dz = -56 - c.pos.z, d = Math.hypot(dx, dz); f.escapeT += dt; c.act = null; c.victim = null;
+    if (d > 0.35 && f.escapeT < 2.8) { const step = Math.min(d, 6 * dt); c.pos.x += dx / d * step; c.pos.z += dz / d * step; c.vel.set(dx / d * 6, 0, dz / d * 6); c.yaw = c.a.face = Math.atan2(-dx, -dz); } else { c.vel.set(0, 0, 0); if (f.escapeT > 2.8) c.group.visible = false; }
+    c.animate(dt);
+  }
 
   // ================ what he does ================
   function mind(dt) {
-    const c = f.ch, me = P.ch, who = L.prey(f) || me, p = who.pos, dist = Math.hypot(p.x - c.pos.x, p.z - c.pos.z), lvl = L.level(c, p), beat = tempo(dt); c.vel.set(0, 0, 0); c.shock = false; c.alert = true; f.stag = Math.max(0, f.stag - dt); f.steadyT = 1; f.fooled -= dt; f.mt -= dt; f.cd -= dt; f.cool -= dt; f.brace -= dt; f.rushT -= dt; f.fanT -= dt; f.slamT -= dt; f.calm = (f.calm || 0) - dt; f.burst = f.tell = 0; f.flank = null; f.pin = 0; f.crouch0 = 0; quiet -= dt; if (f.calm <= 0 && !f.open) f.reel = Math.max(0, f.reel - T.fade * dt); c.crouch += (0 - c.crouch) * Math.min(1, dt * 7);
+    const c = f.ch; if (f.escaped || S.over) { c.vel.set(0, 0, 0); return; } const me = P.ch, who = L.prey(f) || me, p = who.pos, dist = Math.hypot(p.x - c.pos.x, p.z - c.pos.z), lvl = L.level(c, p), beat = tempo(dt); c.vel.set(0, 0, 0); c.shock = false; c.alert = true; f.stag = Math.max(0, f.stag - dt); f.steadyT = 1; f.fooled -= dt; f.mt -= dt; f.cd -= dt; f.cool -= dt; f.brace -= dt; f.rushT -= dt; f.fanT -= dt; f.slamT -= dt; f.calm = (f.calm || 0) - dt; f.burst = f.tell = 0; f.flank = null; f.pin = 0; f.crouch0 = 0; quiet -= dt; if (f.calm <= 0 && !f.open) f.reel = Math.max(0, f.reel - T.fade * dt); c.crouch += (0 - c.crouch) * Math.min(1, dt * 7);
     if ((f.think -= dt) <= 0) { f.think = 0.12; f.los = L.sees(c, who); } f.lostT = f.los ? 0 : f.lostT + dt;
     if (f.after) { f.after = false; c.victim = null; tA.copy(c.pos).sub(P.ch.pos).setY(0).normalize(); f.kb = tA.clone().multiplyScalar(8); c.flinch = { dir: tA.clone(), kind: 2, dur: 0.8 }; up(1.6); f.mode = f.mode === 'flit' ? 'flit' : 'halt'; f.mt = f.mT = 1; f.floor = S.phase < 3 ? T.hp * T.parts[S.phase - 1] : 1; }
     if (f.stun > 0) { f.stun -= dt * 1.8; f.left = 0; if (!f.open && f.mode !== 'drink' && f.mode !== 'bow') { if (f.mode !== 'halt') start('halt', 0.2); f.mt = Math.max(f.mt, 0.1); } c.shock = f.stun > 0; } // a Pulse only holds him a moment
@@ -173,7 +180,7 @@ const l = { host: { amb: 0.5, gain: 1.75, rim: { c: '#ffd9a0', k: 0.45 }, view: 
     drink(dt, { c, p }) { const t = c.act.t = 1 - Math.max(0, f.mt) / f.mT; L.turn(c, L.toward(c, p), 4, dt); down(dt); if (t > 0.5 && !f.done) { f.done = true; near('vial', c.pos, 1.2, 60); haloEyes(c, true); } if (t > 0.6 && Math.random() < dt * 50) spray(c.p[J.head], { x: 0, y: 0.6, z: 0 }, 1, '#ff3048', { speed: 1.6, size: 0.035, life: 0.7, g: -0.5 }); if (f.mt <= 0) { c.act = null; c.a.style = STYLES.saintdosed; near('growl', c.pos, 1.2, 80); near('roar', c.pos, 0.7, 80); ring(c.pos, 3, '#ff3048'); G.shake = Math.max(G.shake, 0.3); f.mode = 'stalk'; f.cd = 0.2; f.rushT = 0.4; } },
     halt(dt, { c, p }) { L.turn(c, L.toward(c, p), 3, dt); down(dt); if (f.mt <= 0) { c.act = null; f.mode = S.phase === 3 ? 'stalk' : S.phase === 2 ? 'show' : 'host'; if (f.mode === 'show') { f.mt = f.mT = 4; } } },
     stun(dt, { c }) { down(dt); f.knee.t += ((f.mt < 0.35 ? 0.1 : 0.42 + Math.sin(bt.t * 2) * 0.05) - f.knee.t) * Math.min(1, dt * 9); c.victim = f.knee; if (f.mt <= 0) up(0.7); },
-    dying(dt, { c }) { down(dt); f.knee.t += (0.44 + (1 - f.mt / f.mT) * 0.12 - f.knee.t) * Math.min(1, dt * 6); c.victim = f.knee; if (f.mt <= 0 && !P.exec) drop(); },
+    dying(dt, { c }) { down(dt); f.knee.t += (0.44 + (1 - f.mt / f.mT) * 0.12 - f.knee.t) * Math.min(1, dt * 6); c.victim = f.knee; if (f.mt <= 0 && !P.exec) escape(); },
 
     // ---- the last part, up close ----
     stalk(dt, { c, p, who, dist, lvl }) {
@@ -215,7 +222,7 @@ const l = { host: { amb: 0.5, gain: 1.75, rim: { c: '#ffd9a0', k: 0.45 }, view: 
 
   // ================ every frame, after the enemies have moved ================
   S.step = (dt, rdt = dt) => {
-    trussStep(dt); waveStep(dt); if (!f || S.over) return; const c = f.ch;
+    if (f?.escaped) { escapeStep(rdt); return; } trussStep(dt); waveStep(dt); if (!f || S.over) return; const c = f.ch;
     if (S.phase === 2) {
       pin.p.copy(c.p[J.chest]).y += 0.1; pin.k = 0.9 + 0.2 * Math.sin(bt.t * 6.28); pinDot.visible = true; pinDot.position.copy(c.p[J.chest]).add(tA.set(-Math.sin(c.yaw) * 0.17, 0.08, -Math.cos(c.yaw) * 0.17)); const strobe = bt.t % 2; flash.k = G.ts > 0.6 ? 0.85 * Math.exp(-strobe * 5) : 0; // one flash every second beat, about one a second, and none in slow motion
       if (f.exec) pinDot.visible = false; const s = T.spot, x = P.ch.pos.x - spot.at.x, z = P.ch.pos.z - spot.at.z, l = Math.hypot(x, z), m = Math.min(l, s.speed * dt); if (l > 0.01) { spot.at.x += x / l * m; spot.at.z += z / l * m; } spot.at.y += (P.ch.pos.y - spot.at.y) * Math.min(1, dt * 3); spot.dir.copy(spot.at).sub(spot.p); const far = spot.dir.length(); spot.dir.divideScalar(far); spot.r = far * 1.7; spot.cos = Math.cos(Math.atan(s.r * 1.25 / far)); spot.k = f.lit ? 4.2 : 3; spot.c = f.lit ? HOT : WHITE; pool.visible = cone.visible = true; pool.position.set(spot.at.x, spot.at.y + 0.07, spot.at.z); pool.scale.setScalar(s.r); pool.material.opacity = f.lit ? 0.3 : 0.15; cone.position.copy(spot.p); cone.scale.set(s.r * 1.1, far, s.r * 1.1); cone.quaternion.setFromUnitVectors(tB.set(0, -1, 0), spot.dir); cone.material.uniforms.k.value = f.lit ? 0.4 : 0.24;

@@ -1,4 +1,4 @@
-// The two short films of the prologue: the drive there, and what the ten years cost. They work like the one in intro.js: they move the camera and a few bodies,
+// The two short films of the prologue: the drive to Block 40, and Wren pulling Cass from the rubble. They work like the one in intro.js: they move the camera and a few bodies,
 // nothing in the level runs meanwhile, and a skipped one and a watched one leave the same game behind.
 import * as THREE from 'three';
 import { refs, L, updateLevel } from './level.js';
@@ -49,12 +49,12 @@ export function makeOpening(api) {
   const sit = (clip, t, dt) => { const c = P.ch; c.group.visible = true; c.pos.set(x - 0.7, refs.truck.position.y + 0.95, TRUCK.z - 0.84); c.yaw = c.a.face = PI; c.aim.set(0, 0, 1); c.vel.set(0, 0, 0); c.pose = { clip: ACTS[clip], t }; c.animate(dt); };
   const inside = () => { api.mission().view = { ...NIGHT, near: 4, far: 30, hemi: 3.1, sky: '#e3d3b0', gnd: '#5d6862', sun: 0 }; };
   const SPEED = 7, HALT = TRUCK.x, SHOTS = [
-    { for: 6.4, set(k) { x = -52; api.mission().view = NIGHT; setRain(L.rain, true); k.sounds({ rain: 1, wind: 0.6, city: 0.7 }); k.words('Prologue, ten years earlier', 'The Order'); P.ch.group.visible = false; }, step(u, dt, k) { drive(-46 + SPEED * u * 0.92, dt); k.tell(u > 1 && u < 5.8); const s = ramp(0, 6.4, u); k.aim(46, [mix(-9.5, -8.6, s), mix(1.0, 1.25, s), mix(11.6, 11, s)], [mix(-24, -12, s), mix(1.9, 2.3, s), mix(4.6, 3.6, s)]); } },
+    { for: 6.4, set(k) { x = -52; api.mission().view = NIGHT; setRain(L.rain, true); k.sounds({ rain: 1, wind: 0.6, city: 0.7 }); k.words('City of Calder, one night before sunrise', 'The Fire'); P.ch.group.visible = false; }, step(u, dt, k) { drive(-46 + SPEED * u * 0.92, dt); k.tell(u > 1 && u < 5.8); const s = ramp(0, 6.4, u); k.aim(46, [mix(-9.5, -8.6, s), mix(1.0, 1.25, s), mix(11.6, 11, s)], [mix(-24, -12, s), mix(1.9, 2.3, s), mix(4.6, 3.6, s)]); } },
     { for: 9.6, set(k) { x = -90; inside(); setRain(null); k.sounds({ rain: 0.45, wind: 0.5, hum: 0.6 }); }, step(u, dt, k) { drive(-90 + SPEED * u, dt); sit('sit', (u / 4) % 1, dt);
-      k.line(0.6, 'Command', 'Block forty. An armed group, eight men, three floors.', 3.4); k.line(4.3, 'Command', 'Nobody else inside. The unit holds the street, you go in.', 3.2); k.line(7.8, 'Cass', 'Understood.', 1.6);
+      k.line(0.4, 'Command', 'Block 40. Fire reported. Civilian channel is silent.', 2.2); k.line(2.8, 'Cass', 'Then we go in.', 1.4); k.line(4.5, 'Wren', 'Cass, wait for the second team.', 1.8); k.line(6.7, 'Cass', 'There are people inside.', 1.8);
       const s = u / 9.6; k.aim(36, [x + mix(0.55, 0.35, s), 1.62, TRUCK.z + mix(0.98, 0.9, s)], [x - 0.72, 1.5, TRUCK.z - 0.6]); /* the face stays out of the picture until the mask is on */ } },
-    { for: 6, set() { inside(); }, step(u, dt, k) { drive(-22.8 + SPEED * u * 0.02, dt); sit('badge', (u / 5) % 1, dt); pass.hold(P.ch, u <= 4.2); k.once('put', 4.2, () => play('cloth', 0.7)); k.line(1.2, 'Cass', 'Night shift again, Mum.', 2.4); const s = u / 6, h = card.position; k.aim(28, [h.x + mix(0.42, 0.36, s), h.y + 0.34, h.z + 0.62], [h.x, h.y - 0.01, h.z]); } },
-    { for: 4.4, set() { inside(); pass.hold(P.ch, false); }, step(u, dt, k) { drive(-24 + SPEED * u, dt); sit('mask', clamp(u / 2.4, 0, 1), dt); k.once('cloth', 0.7, () => play('cloth')); k.line(2, 'Command', 'One minute.', 1.6); k.aim(40, [x - 1.75, 2.35, TRUCK.z - mix(0.1, 0.02, u / 4.4)], [x - 0.6, 1.95, TRUCK.z - 0.75]); } },
+    { for: 6, set() { inside(); }, step(u, dt, k) { drive(-22.8 + SPEED * u * 0.02, dt); sit('badge', (u / 5) % 1, dt); pass.hold(P.ch, u <= 4.2); k.once('put', 4.2, () => play('cloth', 0.7)); k.line(1.2, 'Cass', 'People first. Paperwork later.', 2.4); const s = u / 6, h = card.position; k.aim(28, [h.x + mix(0.42, 0.36, s), h.y + 0.34, h.z + 0.62], [h.x, h.y - 0.01, h.z]); } },
+    { for: 4.4, set() { inside(); pass.hold(P.ch, false); }, step(u, dt, k) { drive(-24 + SPEED * u, dt); sit('mask', clamp(u / 2.4, 0, 1), dt); k.once('cloth', 0.7, () => play('cloth')); k.line(1.2, 'Command', 'Quarantine order: remain outside Block 40.', 2.4); k.aim(40, [x - 1.75, 2.35, TRUCK.z - mix(0.1, 0.02, u / 4.4)], [x - 0.6, 1.95, TRUCK.z - 0.75]); } },
     { for: 4.6, set(k) { x = -16; api.mission().view = NIGHT; setRain(L.rain, true); k.sounds({ rain: 1, wind: 0.6, city: 0.5 }); P.ch.group.visible = false; P.ch.pose = null; }, step(u, dt, k) {
       const e = clamp(u / 2, 0, 1); drive(mix(-15, HALT, 1 - (1 - e) * (1 - e)), dt); k.once('stop', 1.8, () => play('creak', 0.6)); const c = P.ch;
       if (u > 2.1) { const g = clamp((u - 2.1) / 2.4, 0, 1), px = mix(-10.2, -3.2, g), pz = mix(4.7, 2.4, ramp(0, 1, g)); c.group.visible = true; c.vel.set(3, 0, -1); c.pos.set(px, 0.9 * Math.max(0, 1 - g * 6), pz); c.yaw = Math.atan2(-3, 1); c.aim.set(3, 0, -1).normalize(); c.animate(dt); k.once('land', 2.5, () => play('land', 0.6)); }
@@ -68,24 +68,24 @@ export function makeOpening(api) {
 }
 const lift = () => { const b = $('introblack'); show('intro', true); b.style.opacity = 1; b.classList.add('off'); setTimeout(() => { if (!$('intro').classList.contains('in')) show('intro', false); b.classList.remove('off'); }, 380); };
 
-// ================ what it cost ================
+// ================ Wren and the implant ================
 export function makeClosing(api) {
   const { P } = api, on = n => { refs.away.visible = true; for (const id of ['rubble', 'theatre']) refs[id].visible = id === n; P.ch.group.visible = false; }; let a, b, c; // the people in the shot
   const still = (p, dt, clip, t = 0) => { p.vel.set(0, 0, 0); p.pose = { clip: ACTS[clip], t }; p.animate(dt); };
   const view = v => { api.mission().view = { sun: 0, sunC: '#ffffff', ...v }; }, SHOTS = [
-    { for: 9.4, dark: true, set(k) { // from under the rubble, looking up. Whoever it is, only the arm is seen
+    { for: 15, dark: true, set(k) { // from under the rubble, looking up. Wren reaches Cass, and only his arm is seen
       on(''); api.mission().fire.clear(); view({ fog: '#74503c', near: 2, far: 30, sky: '#ffc79a', gnd: '#6b4a38', hemi: 1.5 }); setRain(null); k.sounds({ rain: 0.15, fire: 0.3 }); b = k.actor('youngcass', 0.9, -0.12, -76.25, PI / 2);
       refs.roof.forEach((o, i) => { const g = i / 13 * 2 * PI; o.visible = i < 14; o.scale.setScalar(i === 13 ? 1 : 0.42); o.rotation.set(0.5 * Math.sin(i * 3), i, 0.5 * Math.cos(i * 5)); o.position.set(Math.cos(g) * 1.12, 1 + (i % 3) * 0.14, -76.38 + Math.sin(g) * 0.68); if (i === 13) o.position.set(0, 0.8, -76.4); });
     }, step(u, dt, k) {
-      const off = ramp(3.6, 5.2, u), r = ramp(4.9, 6.2, u), o = refs.roof[13]; o.position.set(-1.5 * off, 0.8 + 0.25 * off, -76.4); o.rotation.set(0, 0.4 + off, 0.5 * off); k.dark(1 - ramp(1.6, 3.4, u) + ramp(8.5, 9.3, u));
+      const off = ramp(3.6, 5.2, u), r = ramp(4.9, 6.2, u), o = refs.roof[13]; o.position.set(-1.5 * off, 0.8 + 0.25 * off, -76.4); o.rotation.set(0, 0.4 + off, 0.5 * off); k.dark(1 - ramp(1.6, 3.4, u) + ramp(14.1, 14.9, u));
       b.pos.x = 1.5 - 0.7 * r; b.act = { clip: REACH, t: r }; b.vel.set(0, 0, 0); b.animate(dt); if (u > 3.4 && u < 5 && Math.random() < dt * 40) spray({ x: Math.random() - 0.5, y: 1, z: -76.4 + Math.random() * 0.6 - 0.3 }, { x: 0, y: -0.5, z: 0 }, 1, '#c9a78c', { speed: 0.6, size: 0.02, life: 0.7 });
-      k.once('move', 2.2, () => play('crash', 0.4)); k.once('move2', 3.6, () => play('creak', 0.8)); k.line(2.2, 'Voice', 'Here! Help me lift this.', 2.2); k.line(6, 'Voice', 'All three got out, Cass. Take my hand.', 2.8);
+      k.once('move', 2.2, () => play('crash', 0.4)); k.once('move2', 3.6, () => play('creak', 0.8)); k.line(1.8, 'Wren', 'Here. On three. We lift together.', 2.2); k.line(5.6, 'Wren', 'All three got out, Cass. Now take my hand.', 2.8); k.line(9, 'Cass', 'You should have left with them.', 2); k.line(11.4, 'Wren', 'So should you. We can argue after you breathe.', 3);
       const sway = Math.sin(u * 1.7) * 0.02; k.aim(50, [sway, 0.18, -76.2], [0, 1.4, -76.45]);
     } },
-    { for: 14.6, dark: true, set(k) { on('theatre'); view({ fog: '#0f1c20', near: 5, far: 22, sky: '#e2f4f2', gnd: '#40585b', hemi: 2.3 }); k.sounds({ hum: 0.9 }); a = k.actor('patient', 0, 0.94, -89.05, 0, { pose: { clip: ACTS.laid, t: 0 } }); b = k.actor('lind', 1.0, 0, -89.7, PI / 2 + 0.25); c = k.actor('pell', -1.05, 0, -90.7, -PI / 2 - 0.5); play('beep', 0.4); }, step(u, dt, k) {
-      k.dark(1 - ramp(0, 0.9, u) + ramp(13.8, 14.5, u)); still(a, dt, 'laid'); for (const p of [b, c]) { p.vel.set(0, 0, 0); p.animate(dt); } if (Math.floor(u / 1.6) !== Math.floor((u - dt) / 1.6)) play('beep', 0.22);
-      k.line(0.9, 'Dr. Pell', 'The spine is broken in three places.', 2.6); k.line(3.8, 'Dr. Lindqvist', 'We can put something in its place. You would walk. More than walk.', 3.6); k.line(7.7, 'Cass', 'What does it cost?', 1.7); k.line(9.7, 'Dr. Lindqvist', 'Ten years of work for the government. Then you are free.', 2.8); k.line(12.6, 'Cass', 'Ten years. Then I go home.', 1.8);
-      const s = u / 14.6; k.aim(42, [mix(-0.35, 0.2, s), mix(1.75, 1.6, s), mix(-86.5, -86.9, s)], [0.05, mix(1.2, 1.25, s), -90]);
+    { for: 24, dark: true, set(k) { on('theatre'); view({ fog: '#0f1c20', near: 5, far: 22, sky: '#e2f4f2', gnd: '#40585b', hemi: 2.3 }); k.sounds({ hum: 0.9 }); a = k.actor('patient', 0, 0.94, -89.05, 0, { pose: { clip: ACTS.laid, t: 0 } }); c = k.actor('pell', -1.05, 0, -90.7, -PI / 2 - 0.5); play('beep', 0.4); }, step(u, dt, k) {
+      k.dark(1 - ramp(0, 0.9, u) + ramp(23.1, 23.9, u)); still(a, dt, 'laid'); c.vel.set(0, 0, 0); c.animate(dt); if (Math.floor(u / 1.6) !== Math.floor((u - dt) / 1.6)) play('beep', 0.22);
+      k.line(0.8, 'Dr. Pell', 'His spine is broken in three places. The implant may let him walk, but it is experimental.', 4.4); k.line(5.5, 'Wren', 'He saved three people. Do not tell me he has to die because the paperwork is not ready.', 4.6); k.line(10.5, 'Cass', 'Will it hurt?', 1.5); k.line(12.3, 'Dr. Pell', 'Yes. And it may connect you to Halo.', 2.8); k.line(15.5, 'Cass', 'Then we find a way to disconnect it.', 2.6); k.line(18.5, 'Wren', 'First we get you to the bridge. Then we find a cure. Together.', 4.2);
+      const s = u / 24; k.aim(42, [mix(-0.35, 0.2, s), mix(1.75, 1.6, s), mix(-86.5, -86.9, s)], [0.05, mix(1.2, 1.25, s), -90]);
     } },
   ];
   return reel(api, SHOTS, { start() { P.ch.group.visible = false; }, end(cut) { refs.away.visible = false; show('hud', false); api.over(!cut); } });

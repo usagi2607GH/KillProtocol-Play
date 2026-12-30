@@ -1,4 +1,4 @@
-// Seraphine, the voice of Vesper: boss 2, in the drained basin. Lindqvist made her on purpose and she kept her mind. She is not cruel, she is starving, and she does as she is told.
+// Seraphine, the voice of Vesper: boss 2, in the drained basin. Saint wired her voice into the speakers. She is not cruel, she is starving, and she does not act willingly.
 //   1 the hunt   she keeps to the dark under the deck, comes out of it in one long glide, and sings thralls up from the floor
 //   2 the mist   red mist fills the basin and there are many of her, going round Cass in a waltz. Only one of them sings, and only that one bleeds
 //   3 the hunger the song is gone. She runs on all fours, and the light no longer frightens her
@@ -30,16 +30,16 @@ export const SERAPH = {
   lamp: { r: 4.7, on: 6.5, wait: [14, 13, 11], lean: 2.3, tell: 1.05, stop: 170, keep: 2 }, // on and recharging, how long Cass can stand in the light before she does something about it, the warning before a lamp breaks, the damage that saves it, and how many never break
 };
 const LINES = {
-  one: ['I can hear your heart. It keeps time.', 'You came down alone. So did I.', 'Stay out of the light. Please.', 'He told me to sing, so I sing.'], song: ['Get up, all of you. One more song.', 'They know this one. They always get up.'],
-  two: ['Which one did you pay to see?', 'I was on every wall in this city.', 'Dance with me. Nobody dances any more.'], lamp: ['No light. No more light.', 'You are hiding from me.'],
-  three: ['I can\'t find the tune.', 'I\'m hungry. I\'m so hungry.', 'Why won\'t you hold still?'], held: ['It burns. It burns like the stage.', 'I remember that light.'],
+  one: ['Your implant is loud.', 'Stay out of the light.', 'He told me to sing, so I sing.'], song: ['This is the part where everybody gets up.'],
+  two: ['Which one of me did you come to kill?', 'I am under all of them.'], lamp: ['Not the lamps. They are the only things that do not sing.'],
+  three: ['I cannot find my own voice underneath them.', 'Why will you not hold still?'], held: ['It burns. Finally, something that is only mine.'],
 };
 
 export function makeSeraph(api, M, { BASIN, SUNLAMPS }) {
   const { G, P, scene, uv, near, ring, spray, play, rumble } = api, B = () => M.brood, D = SERAPH, tA = new V(), tB = new V(), tC = new V(), mid = (BASIN.z0 + BASIN.z1) / 2;
   api.FOE.seraph = { hp: D.hp, gun: null, speed: D.walk, bare: true, k: D.k, tough: true, noExec: true }; api.FOE.shade = { hp: 1, gun: null, speed: D.walk, bare: true, k: D.k, noExec: true };
   let f = null, shades = [], ph = 0, now = 0, beat = 0, angle = 0, fresh = 0, refill = 0, songT = 0, screamT = 0, leapT = 0, lean = 0, leanN = 0, talkT = 0, usedLamp = false, ended = 0, began = 0, note = 0;
-  const S = { over: false, lamps: [] }, by = l => l[ph], live = () => !!f && !f.dead, home = (c, p = P.ch.pos) => Math.atan2(c.pos.x - p.x, c.pos.z - p.z), sound = (n, c, v = 1, r = 50) => near(n, c.pos, v, r);
+  const S = { over: false, lamps: [] }, by = l => l[ph], live = () => !!f && !f.dead && !S.over, home = (c, p = P.ch.pos) => Math.atan2(c.pos.x - p.x, c.pos.z - p.z), sound = (n, c, v = 1, r = 50) => near(n, c.pos, v, r);
   const talk = (kind, sure = false) => { if (!sure && talkT > 0 || M.film) return; talkT = rand(11, 17); say('Seraphine', any(LINES[kind]), 3); };
   const prey = () => { const e = f.fooled > 0 && api.echo?.(); return e ? e.pos : P.ch.pos; }; // the decoy fools her too, for a moment
   const go = (o, mode, t = 0) => { const b = o.b; b.mode = mode; b.t = b.t0 = t; b.done = false; b.hurt = 0; }, bare = o => { o.ch.pose = null; o.ch.act = null; }, prog = b => clamp(1 - b.t / (b.t0 || 1), 0, 1);
@@ -75,7 +75,7 @@ export function makeSeraph(api, M, { BASIN, SUNLAMPS }) {
     const o = api.spawn(type, x, z, 0, null, true, yaw, y, { look: lookOf('seraph') }), c = o.ch; c.a.style = BROOD_STYLES.seraph; o.voice = { hurt: 'seraphcry', rate: 1.12, gap: 4, vol: 0.6 }; o.turned = true; o.uv = 0; o.noExec = true; c.steady = true;
     o.b = { kind: type, mode: 'stalk', t: 0, t0: 0, done: false, hurt: 0, think: 0, see: false, clear: false, lost: 0, known: new V().copy(P.ch.pos), way: null, wayT: 0, stuck: 0, want: 0, go: new V(), dir: new V(), from: new V(), to: new V(), goal: null, goalT: 0, brave: 0, step: 0, skip: 0, cool: 1.5, n: 0, hand: 0, burn: 0, brace: 0, glow: 0.8, gait: Math.random(), slot: 0, flat: 9, dx: 0, dy: 0, dz: 0 }; return o;
   }
-  function body(x, z, y, yaw) { f = make('seraph', x, z, y, yaw); f.floor = Math.max(1, D.hp * D.breaks[0]); f.brain = dt => brain(dt); f.onHurt = onHurt; f.b.sleep = null; return f; }
+  function body(x, z, y, yaw) { f = make('seraph', x, z, y, yaw); f.floor = Math.max(1, D.hp * D.breaks[0]); f.brain = dt => brain(dt); f.onHurt = onHurt; f.nonlethal = true; f.onDefeat = () => ending(); f.b.sleep = null; return f; }
   // The basin is dark, but she, the thralls and the edge of the pool can always be made out: 0 the hunt, 1 the mist, 2 the hunger
   const MOOD = [{ amb: 0.42, gain: 2.2, rim: { c: '#9fd8d0', k: 0.55 }, view: { fog: '#0f1a1c', near: 9, far: 56, sky: '#d5e6e2', gnd: '#5f6a70', hemi: 1.95, sun: 0.6 } }, { amb: 0.44, gain: 2, rim: { c: '#ff9aa6', k: 0.8 }, view: { fog: '#4a1019', near: 2.5, far: 24, sky: '#d0707a', gnd: '#5a2028', hemi: 1.9 } }, { amb: 0.46, gain: 2.1, rim: { c: '#ff8f8f', k: 0.9 }, view: { fog: '#2a0d13', near: 9, far: 50, sky: '#e09a9c', gnd: '#5c2c32', hemi: 2.1, sun: 0.6 } }];
   const mood = n => { const l = MOOD[n]; M.amb = l?.amb; M.gain = l?.gain; M.rim = l?.rim; M.view = l?.view ?? null; };
@@ -88,12 +88,12 @@ export function makeSeraph(api, M, { BASIN, SUNLAMPS }) {
   S.load = snap => S.start(null, snap && snap.hp > 1 ? snap : { phase: 0, hp: D.hp, lamps: [] });
   S.snap = () => live() ? { phase: ph, hp: Math.round(f.hp), lamps: S.lamps.map(l => +l.broken) } : null;
   S.clear = () => { for (const o of [f, ...shades]) if (o) { o.ch.remove(); } const mine = new Set([f, ...shades]); if (f) api.setFoes(api.foes().filter(o => !mine.has(o))); f = null; shades = []; ph = 0; dropLamps(); mood(-1); S.over = false; if (B()) B().tokens = null; };
-  S.bar = () => !f ? null : { name: 'Seraphine', hp: f.hp <= 1 ? 0 : f.hp, maxHp: f.maxHp, shield: 0, stun: f.open ? clamp(f.b.t / D.uv.hold, 0, 1) : clamp(f.b.burn / by(D.uv.need), 0, 1), open: !!f.open };
+  S.bar = () => !f || S.over ? null : { name: 'Seraphine', hp: f.hp <= 1 ? 0 : f.hp, maxHp: f.maxHp, shield: 0, stun: f.open ? clamp(f.b.t / D.uv.hold, 0, 1) : clamp(f.b.burn / by(D.uv.need), 0, 1), open: !!f.open };
   S.at = () => f ? [f.ch.pos.x, f.ch.pos.y + 0.95, f.ch.pos.z] : [0, 0.95, mid]; S.phase = () => ph; S.foe = () => f; S.shades = () => shades;
 
   // ================ being hurt ================
   function onHurt(dmg, head, dir, pt, src) {
-    const b = f.b, c = f.ch; if (f.dead || M.film || ['mist', 'gather', 'turn', 'dying', 'stage'].includes(b.mode)) { if (b.mode === 'turn') api.hitMark('block'); return false; }
+    const b = f.b, c = f.ch; if (S.over || f.dead || M.film || ['mist', 'gather', 'turn', 'dying', 'stage', 'collapsed'].includes(b.mode)) { if (b.mode === 'turn') api.hitMark('block'); return false; }
     b.lost = 0; if (src === 'execute') { f.hp = Math.max(f.floor, f.hp - rule.exec); api.hitMark('head'); play('kill'); G.shake = Math.max(G.shake, 0.35); f.open = false; f.exec = null; c.victim = null; c.flinch = { dir: tC.copy(dir).setY(0).normalize().clone(), kind: 2, dur: 0.9 }; b.brace = by(D.uv.brace); b.burn = 0; b.slain = true; sound('seraphcry', c, 1.2, 60); go(f, 'reel', 0.55); return false; }
     b.hurt += dmg; f.fooled = 0; const k = f.open ? D.held : f.uv > 0.3 ? D.lit : by(D.armor) * rule.armor;
     if (b.mode === 'sing' && b.hurt >= D.song.stop) { spent('She lost the song'); talk('held'); } else if (b.mode === 'spite' && !b.done && b.hurt >= D.lamp.stop) { spent(''); lean = 0; } else if (b.mode === 'scream' && !b.done && b.hurt >= D.scream.stop) spent('');
@@ -180,7 +180,7 @@ export function makeSeraph(api, M, { BASIN, SUNLAMPS }) {
 
   // ================ her mind ================
   function brain(dt) {
-    const b = f.b, c = f.ch; f.kb = null; f.stag = 0; f.pain = 0; f.state = 'fight'; b.want = 0; b.cool -= dt; b.brave = ph === 2 ? 9 : b.brave - dt; f.fooled = Math.max(0, (f.fooled || 0) - dt);
+    const b = f.b, c = f.ch; if (S.over) { c.vel.set(0, 0, 0); return true; } f.kb = null; f.stag = 0; f.pain = 0; f.state = 'fight'; b.want = 0; b.cool -= dt; b.brave = ph === 2 ? 9 : b.brave - dt; f.fooled = Math.max(0, (f.fooled || 0) - dt);
     if (b.mode === 'stage' || M.film) { c.vel.set(0, 0, 0); c.pose = null; if (c.group.visible) { act(f, SING, (now * 0.4) % 1); c.aim.set(-Math.sin(c.yaw), 0, -Math.cos(c.yaw)); c.animate(dt); B().haze.pair(c, 0.7); } return true; }
     if (b.mode === 'mist' || b.mode === 'gather') { wisps(f, dt); return true; } B().sense(f, dt); if (f.hp <= f.floor + 0.5 && !['turn', 'dying'].includes(b.mode)) broken(); else if (light(dt)) { /* held from here on */ }
     if (f.stun > 0) { f.stun = 0; if (!['held', 'turn', 'dying', 'reel'].includes(b.mode)) { spent(''); b.t = b.t0 = 0.9; } } if (f.exec) return true;
@@ -220,7 +220,7 @@ export function makeSeraph(api, M, { BASIN, SUNLAMPS }) {
   }
 
   // ================ from one phase to the next, and the end ================
-  function broken() { const b = f.b, c = f.ch; bare(f); f.open = false; f.noExec = true; f.exec = null; c.victim = null; scatter(); G.stop = Math.max(G.stop, 0.09); G.shake = Math.max(G.shake, 0.5); rumble(1, 260); ring(c.pos, 3, '#ff6a8a'); sound('seraphcry', c, 1.4, 80); if (ph >= 2) { ending(); return; } settle(c, 1); go(f, 'turn', 2.7); talkT = 9; say('Seraphine', ph ? 'It\'s gone. The song is gone.' : 'You are not listening. Then look at me. Look at all of me.', 3.4); }
+  function broken() { const b = f.b, c = f.ch; bare(f); f.open = false; f.noExec = true; f.exec = null; c.victim = null; scatter(); G.stop = Math.max(G.stop, 0.09); G.shake = Math.max(G.shake, 0.5); rumble(1, 260); ring(c.pos, 3, '#ff6a8a'); sound('seraphcry', c, 1.4, 80); if (ph >= 2) { ending(); return; } settle(c, 1); go(f, 'turn', 2.7); talkT = 9; say('Seraphine', ph ? 'The song is gone. I did not know silence could be so loud.' : 'You are not listening. Look at me.', 3.4); }
   function turnStep(dt) {
     const b = f.b, c = f.ch, k = prog(b); b.t -= dt; c.vel.set(0, 0, 0); act(f, SHRIEK, clamp(k * 1.05, 0, 1)); b.glow = 1 + k; faceTo(c, home(c), 4, dt); B().finish(f, dt); if (Math.random() < dt * 40) B().haze.puff(tA.copy(c.pos).add(tB.set(rand(-2, 2) * k * 2, 0.4, rand(-2, 2) * k * 2)), ph ? '#4a0a12' : '#a01022', { spread: 0.4, s: 2, T: 1.6, a: 0.45, v: 0.8 });
     if (!b.done && k >= 0.5) { b.done = true; sound('siren', c, 0.9, 60); G.shake = Math.max(G.shake, 0.4); ring(c.pos, 5, '#ff5a6a'); if (b.flat < 4 && Math.abs(b.dy) < 1.5 && P.mode === 'run') { P.ch.vel.x += b.dx / b.flat * 7; P.ch.vel.z += b.dz / b.flat * 7; } } if (b.t > 0) return;
@@ -229,12 +229,12 @@ export function makeSeraph(api, M, { BASIN, SUNLAMPS }) {
   function hunger() { const c = f.ch; for (const o of shades) { o.ch.remove(); } const mine = new Set(shades); api.setFoes(api.foes().filter(o => !mine.has(o))); shades = []; mood(2); c.a.style = BROOD_STYLES.starved; c.a.state = ''; go(f, 'stalk'); f.b.cool = 0.8; f.b.goal = null; }
   function ending() { const c = f.ch; go(f, 'dying', 1.7); f.b.home = false; for (const o of B().list) if (!o.dead) B().haze.puff(o.ch.p[J.chest], '#3a1c22', { n: 8, spread: 0.4, s: 1.2, T: 1.4 }); B().clear(); mood(-1); hushTalk(); c.act = null; }
   const hushTalk = () => { talkT = 99; };
-  function dyingStep(dt) { // out of the way of the pillars and the stairs, down on her knees, facing the drain she never went through
+  function dyingStep(dt) { // out of the way of the pillars and the stairs, down on her knees, alive
     const b = f.b, c = f.ch; b.t -= dt; c.vel.set(0, 0, 0); b.glow = 0.3 * Math.max(0, b.t); const x = clamp(c.pos.x, -5.5, 5.5), z = clamp(c.pos.z, BASIN.z1 + 5, BASIN.z0 - 5); if (!b.home) { b.home = true; if (Math.hypot(x - c.pos.x, z - c.pos.z) > 0.3 || Math.abs(c.pos.y - BASIN.y) > 0.3) { travel(f, tC.set(x, BASIN.y, z), 'dying'); return; } b.t = b.t0 = 1.7; } if (b.t0 < 1) b.t = b.t0 = 1.7;
-    faceTo(c, Math.PI, 3, dt); pose(f, CURTAIN, (now / 6) % 1); B().finish(f, dt, false); if (b.t > 0) return; f.dead = true; f.found = true; f.hp = 0; G.kills++; S.over = true; ended = 0; f.b.mode = 'gone'; api.hitMark('kill'); c.aimW = 0;
+    faceTo(c, Math.PI, 3, dt); pose(f, CURTAIN, (now / 6) % 1); B().finish(f, dt, false); if (b.t > 0) return; f.survived = true; f.dead = false; f.hp = 1; S.over = true; ended = 0; f.b.mode = 'collapsed'; f.open = false; f.noExec = true; c.victim = null; c.act = null; c.aimW = 0;
   }
-  function lastStep(dt) { // on her knees through the film, and then there is only mist
-    const c = f.ch; ended += dt; if (ended > 9 && ended < 10.6) for (let i = 0; i < 3; i++) B().haze.puff(c.p[Math.floor(Math.random() * 15)], Math.random() < 0.5 ? '#7a1424' : '#cdb2ff', { spread: 0.12, s: 0.6, T: 1.6, a: 0.4, up: 0.9 }); if (ended > 10.2) { c.group.visible = false; return; } c.vel.set(0, 0, 0); c.act = null; pose(f, CURTAIN, (now / 6) % 1); c.aim.set(-Math.sin(c.yaw), 0, -Math.cos(c.yaw)); c.animate(dt); if (ended < 9) B().haze.pair(c, 0.25);
+  function lastStep(dt) { // she stays here, kneeling and visible, through the closing film
+    const c = f.ch; ended += dt; c.group.visible = true; c.vel.set(0, 0, 0); c.act = null; pose(f, SLEEPS.kneel, 0.72 + 0.04 * Math.sin(now * 2)); c.aim.set(-Math.sin(c.yaw), 0, -Math.cos(c.yaw)); c.animate(dt);
   }
 
   // ================ once a frame ================
