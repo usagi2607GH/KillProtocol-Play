@@ -92,7 +92,7 @@ export function makeMission(api) {
     refs.fridge.intensity = on ? 9 : 0; refs.lamp.intensity = on ? 24 : 0;
   }
   function steel(up, snap) { refs.steel.want = up ? 1 : 0; if (!snap) return; refs.steel.open = refs.steel.want; steelTo(refs.steel.open); }
-  function steelTo(k) { const e = ease(clamp(k, 0, 1)); for (const [q, h] of [[refs.steel, 4.7], [refs.steel2, 2.7], [refs.steel3, 2.1]]) { q.mesh.position.y = h * e; q.mesh.visible = k < 1; q.box.off = k > 0.55; } }
+  function steelTo(k) { const e = ease(clamp(k, 0, 1)); for (const [q, h] of [[refs.steel, 4.7], [refs.steel2, 2.7], [refs.steel3, 2.1]]) { q.mesh.position.y = h * e; q.mesh.visible = k < 1; q.box.off = k >= 1; } }
 
   // ================ the roof, the sun and the beam ================
   function roof(dt, snap) {
@@ -255,7 +255,7 @@ export function makeMission(api) {
     if (glass === 'shut') {
       const by = z > -5 && Math.hypot(p.x - 0.7, z + 5) < 2 && p.y < 1; if (by && P.hp > 0) M.near = { t: cutT >= 0 ? `Cutting the lock, ${Math.round(100 * cutT / MISSION.cut)}%` : 'Cut the lock', go: () => { if (cutT < 0) cutT = 0; } };
       if (cutT >= 0) { if (!by || Math.hypot(P.ch.vel.x, P.ch.vel.z) > 1.5) cutT = -1; else { const was = cutT; cutT += dt; if (Math.floor(was * 6) !== Math.floor(cutT * 6)) { play('cutter', 0.8); spray(tA.set(1.1, 1.25, -4.86), { x: 0, y: 0.3, z: 0.5 }, 5, '#ffe2a8', { speed: 2.5, life: 0.3, size: 0.02 }); } if (cutT >= MISSION.cut) openGlass('cut'); } }
-      else if (!by && z < -5 && Math.hypot(p.x, p.z + 5) < 2 && p.y < 1 && refs.steel.open > 0.55) M.near = { t: 'Open the door', go: () => openGlass('cut') }; // from the inside it is not locked
+      else if (!by && z < -5 && Math.hypot(p.x, p.z + 5) < 2 && p.y < 1 && refs.steel.open >= 1) M.near = { t: 'Open the door', go: () => openGlass('cut') }; // from the inside it is not locked
     } else if (glass !== 'smashed' && open < 1) { open = Math.min(1, open + dt * 1.8); refs.glass.mesh.position.x = 2.55 * ease(open); }
     if (M.phase === 'hit') hitStep(dt, p);
     if (M.phase === 'out') { kill ||= { t: 0 }; kill.t += dt; if (z > -13.5 && kill.t > 2) blackout(); }
@@ -267,7 +267,7 @@ export function makeMission(api) {
     if (M.phase === 'final' && beamT > 0) beamStep(dt);
     if (M.sunTo && M.tan < M.sunTo) M.tan = Math.min(M.sunTo, M.tan + dt * 0.09); else { M.sunTo = 0; if (M.phase === 'roof' && M.lit) M.tan += dt * MISSION.creep; } roof(dt);
     if (M.phase === 'roof' && M.lit > 1) { const d = doc.pos(); if (d && (lampT -= dt) <= 0) { lampT = 0.4; M.lamps.forEach((l, i) => { if (l.on && Math.abs(l.y - d.y) < 1.5 && Math.hypot(l.x - d.x, l.z - d.z) < 4) { l.on = false; refs.lamps[i].visible = false; near('glass', l, 0.8, 34); spray(tA.set(l.x, l.y + 3, l.z), { x: 0, y: -0.3, z: 0 }, 20, '#ffcf8a', { speed: 4, size: 0.03, life: 0.6 }); } }); } }
-    { const s = refs.steel; if (s.open !== s.want) { const was = s.open; s.open = clamp(s.open + Math.sign(s.want - s.open) * dt * (s.want ? 0.45 : 2.6), 0, 1); steelTo(s.open); if (s.open === 0 && was > 0) { play('slam2', 1.2); G.shake = Math.max(G.shake, 0.55); rumble(1, 300); if (p.z > -5.8 && p.z < -4.7) p.z = -6; refreshGrid(-16, -8, 16, 4); } if (s.want && was <= 0.55 && s.open > 0.55) refreshGrid(-16, -8, 16, 4); } }
+    { const s = refs.steel; if (s.open !== s.want) { const was = s.open; s.open = clamp(s.open + Math.sign(s.want - s.open) * dt * (s.want ? 0.45 : 2.6), 0, 1); steelTo(s.open); if (s.open === 0 && was > 0) { play('slam2', 1.2); G.shake = Math.max(G.shake, 0.55); rumble(1, 300); if (p.z > -5.8 && p.z < -4.7) p.z = -6; refreshGrid(-16, -8, 16, 4); } if ((was >= 1) !== (s.open >= 1)) refreshGrid(-16, -8, 16, 4); } }
     if (refs.dark.open !== refs.dark.want) { const d = refs.dark, s = Math.sign(d.want - d.open); d.open = clamp(d.open + s * dt * (s < 0 ? 3.2 : 2), 0, 1); d.mesh.position.y = 2.45 * ease(d.open); if (d.open === d.want && !d.want) { play('slam2'); G.shake = Math.max(G.shake, 0.25); } }
     for (const d of debris) if (!d.done) { d.v.y -= 12 * dt; d.m.position.addScaledVector(d.v, dt); d.m.rotation.x += d.r.x * dt; d.m.rotation.y += d.r.y * dt; d.m.rotation.z += d.r.z * dt; if (d.m.position.y < d.y + 0.05) { d.m.position.y = d.y + 0.05; d.v.set(d.v.x * 0.4, -d.v.y * 0.25, d.v.z * 0.4); d.r.multiplyScalar(0.4); if (d.v.lengthSq() < 0.3) { d.done = true; d.m.rotation.x = d.m.rotation.z = 0; } } }
     for (let i = fly.length - 1; i >= 0; i--) { const q = fly[i]; q.t += dt; if (q.keep) { q.v += 12 * dt; q.m.position.y -= q.v * dt; if (q.t > 1.6) { q.m.visible = false; q.m.position.y = 0; fly.splice(i, 1); } continue; } const k = Math.min(1, q.t / q.T); q.m.position.lerpVectors(q.from, q.to, k); q.m.position.y += Math.sin(PI * k) * q.T * 1.6; q.m.rotation.x += dt * 9; if (k >= 1) { q.m.removeFromParent(); fly.splice(i, 1); burst(q.to); } }

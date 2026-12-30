@@ -29,7 +29,7 @@ export function updateLevel(dt, t) {
   for (const d of Object.values(doors)) {
     if (d.open === d.want) continue;
     d.open += Math.sign(d.want - d.open) * Math.min(dt * 1.6, Math.abs(d.want - d.open));
-    d.mesh.position.y = d.y + d.h / 2 + d.open * (d.h - 0.08); d.mesh.visible = d.open < 1; const was = d.box.off; d.box.off = d.open > 0.6; if (d.box.nav && !was !== !d.box.off) refreshGrid(d.box.x0 - 1, d.box.z0 - 1, d.box.x1 + 1, d.box.z1 + 1); // nav: nobody plans a way through it while it is shut
+    d.mesh.position.y = d.y + d.h / 2 + d.open * (d.h - 0.08); d.mesh.visible = d.open < 1; const was = d.box.off; d.box.off = d.open >= 1; if (d.box.nav && !was !== !d.box.off) refreshGrid(d.box.x0 - 1, d.box.z0 - 1, d.box.x1 + 1, d.box.z1 + 1); // nav: nobody plans a way through it while it is shut
   }
   for (const l of linens) {
     l.push *= Math.exp(-dt * 1.6);

@@ -2,7 +2,7 @@
 // Then three leads from Wren's list of forty missing residents: Marsh, Sorel and Hartmann. After that comes Night 1.
 import * as THREE from 'three';
 import { PLACES } from './years.js';
-import { setDoor } from './level.js';
+import { doors, setDoor } from './level.js';
 import { STYLES } from './crew.js';
 import { ACTS } from './acts.js';
 import { findPath } from './physics.js';
@@ -38,17 +38,18 @@ const PERCH = [[-9.4, -45.2], [5.8, -45], [-12.4, -50], [12.6, -48.9], [0, -51.6
 export function makeNames(api) {
   const { G, P, foes, spray, near, toast, save, rumble } = api, nothing = () => {}, tA = new V();
   const M = { title: 'The List', phase: 'ward', power: true, clock: 0, lit: 0, open: [false, false, false], tan: 0.3, jam: null, full: false, lamps: [], near: null, film: null, view: null, turning: null, sealed: false, edgy: false, hot: false, edge: 0, flicker: 0, sound: { rain: 0, hum: 0, siren: 0 } };
-  let radio = [], told = {}, begun = false, done = false, leaving = 0, ink = 0, gait = 0, woke = false, gone = null, stage = 0, spared = false, talk = -1, halfway = false, second = 0, crowd = 0, slip = 0;
+  let radio = [], radioBusy = 0, told = {}, begun = false, done = false, leaving = 0, ink = 0, gait = 0, woke = false, gone = null, stage = 0, spared = false, talk = -1, halfway = false, second = 0, crowd = 0, slip = 0;
   M.doc = { foe: nothing, hurt: nothing, struck: () => false, hunting: () => false, awake: () => false, clear: () => { P.carry = 0; P.ch.act = null; M.film = M.view = M.turning = null; fade(0); hushed(); title(); document.body.classList.remove('bare'); } };
   M.prey = () => null; M.riding = () => false; M.took = M.shot = M.toss = M.heard = M.stop = nothing;
   M.env = e => e; Object.defineProperty(M, 'scene', { get: () => M.phase === 'ward' ? 'dread' : 'mission' });
   const target = () => foes().find(f => f.who), alive = () => foes().filter(f => !f.dead && !f.watch), once = (k, ...l) => { if (told[k]) return false; told[k] = true; radio.push(...l); return true; }, cp = () => ORDER.indexOf(M.phase) + 1;
+  const quiet = () => !radio.length && radioBusy <= 0, hushRadio = () => { radio.length = 0; radioBusy = 0; };
   Object.defineProperty(M, 'boss', { get: () => { const f = M.phase === 'sorel' && target(); return f && !f.dead && f.state === 'fight' ? { name: 'Sorel', hp: f.hp, maxHp: f.maxHp, shield: 0, stun: 0 } : null; } });
 
   // ================ starting a part, or a checkpoint inside it ================
   M.snap = () => ({ phase: M.phase, dead: MEN[M.phase]?.map((_, i) => i).filter(i => !foes().some(f => f.id === i && !f.dead)) || [], done, spared, told: { ...told }, halfway, stage });
   M.load = (n, m = {}) => {
-    M.phase = m.phase || 'ward'; M.clock = 0; M.near = M.film = M.view = M.turning = null; radio = []; told = { ...m.told }; begun = false; done = !!m.done; leaving = 0; ink = 1; gait = 0; woke = false; gone = null; stage = m.stage || 0; spared = !!m.spared; talk = -1; halfway = !!m.halfway; second = crowd = slip = 0; M.flicker = 0; M.dark = stage > 1 ? 1 : 0; M.sealed = M.phase === 'drill'; hushed(); title(); fade(1);
+    M.phase = m.phase || 'ward'; M.clock = 0; M.near = M.film = M.view = M.turning = null; radio = []; radioBusy = 0; told = { ...m.told }; begun = false; done = !!m.done; leaving = 0; ink = 1; gait = 0; woke = false; gone = null; stage = m.stage || 0; spared = !!m.spared; talk = -1; halfway = !!m.halfway; second = crowd = slip = 0; M.flicker = 0; M.dark = stage > 1 ? 1 : 0; M.sealed = M.phase === 'drill'; hushed(); title(); fade(1);
     P.carry = 0; P.ch.act = null; (MEN[M.phase] || []).forEach((g, i) => {
       if (m.dead?.includes(i)) return; const r = g.at || g.route[0], look = g.look?.find(l => l !== P.ch.look), sorel = g.who === 'Sorel', f = api.spawn(g.t, r[0], r[2], 0, null, false, g.face ?? PI, r[1], { ...(look ? { look } : {}), ...(g.hp ? { hp: g.hp } : {}), ...(sorel ? { speed: 5.4, noExec: true, tough: true, dmg: 8, min: 4, rest: [0.5, 1] } : {}) });
       f.ch.a.style = STYLES[g.style || g.t]; Object.assign(f, { id: i, who: g.who, watch: !!g.watch, actor: !!g.actor, face: g.face ?? 0 }); if (g.route || !g.actor && M.phase !== 'drill' && !sorel) Object.assign(f, { route: g.route || [r], ri: 1 }); if (g.actor) f.ch.setWeapon(null); if (sorel) f.hp = f.maxHp * [1, ...NAMES.breaks][stage]; if (g.who === 'Marsh') f.keep = [-10.4, 10.4, -64.8, -45];
@@ -64,21 +65,21 @@ export function makeNames(api) {
   };
 
   // ================ every frame ================
-  function words(dt) { if (!radio.length) return; radio[0][0] -= dt; if (radio[0][0] > 0) return; const [, who, text, t, f] = radio.shift(); say(who, text, t); if (who === 'Command' || who === 'Wren') play('beep', 0.2); f?.(); }
+  function words(dt) { radioBusy = Math.max(0, radioBusy - dt); if (!radio.length) return; radio[0][0] -= dt; if (radio[0][0] > 0) return; const [, who, text, t, f] = radio.shift(); say(who, text, t); radioBusy = Math.max(radioBusy, t); if (who === 'Command' || who === 'Wren') play('beep', 0.2); f?.(); }
   M.step = (dt, rdt) => {
     const p = P.ch.pos; M.near = null; M.clock += dt; M.flicker -= rdt;
     if (!begun) { begun = true; save(cp()); if (!halfway && !stage && !done) title(...CARDS[M.phase], 4.2); if (!told.start) { told.start = true; START[M.phase](); } M.sound.hum = M.phase === 'marsh' ? 0.1 : 0.35; M.sound.rain = M.phase === 'sorel' ? 0.3 : 0; }
     if (leaving) { leaving += rdt; ink = clamp(leaving / 0.45, 0, 1); fade(ink); if (ink >= 1) { const i = ORDER.indexOf(M.phase); leaving = 0; if (i === ORDER.length - 1) api.tower(); else api.years(ORDER[i + 1]); } return; }
     if (ink > 0) { ink = Math.max(0, ink - rdt / 0.9); fade(ink); }
-    words(rdt); PLAY[M.phase](dt, rdt, p); if (done) { const o = PLACES[M.phase]; if (P.hp > 0 && !radio.length && Math.abs(p.x) < 1.3 && p.z < o.out + 1.5 && Math.abs(p.y - o.y) < 2 && !alive().some(f => f.state === 'fight' && f.los)) { leaving = 0.001; M.film = { cam: nothing }; play('door', 0.6); } }
+    words(rdt); PLAY[M.phase](dt, rdt, p); if (done && quiet() && !doors[M.phase].want) { setDoor(M.phase, true); api.refreshAll(); play('door', 0.7); } if (done) { const o = PLACES[M.phase]; if (P.hp > 0 && quiet() && Math.abs(p.x) < 1.3 && p.z < o.out + 1.5 && Math.abs(p.y - o.y) < 2 && !alive().some(f => f.state === 'fight' && f.los)) { leaving = 0.001; M.film = { cam: nothing }; play('door', 0.6); } }
   };
   const turnTo = (c, yaw, k) => { let a = yaw - c.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); c.yaw += a * Math.min(1, k); };
-  const finish = (...lines) => { if (done) return; done = true; radio.push(...lines); setDoor(M.phase, true); api.refreshAll(); play('door', 0.7); save(cp()); };
+  const finish = (...lines) => { if (done) return; done = true; radio.push(...lines); save(cp()); };
   const PLAY = {
     ward(dt, rdt, p) { // the player walks. The legs do what they can
       for (const f of foes()) { const c = f.ch; f.state = 'calm'; turnTo(c, Math.atan2(c.pos.x - p.x, c.pos.z - p.z), dt * 3); c.aim.set(-Math.sin(c.yaw), 0, -Math.cos(c.yaw)); c.animate(dt); }
       const v = Math.hypot(P.ch.vel.x, P.ch.vel.z); if (!woke) { P.charge = 0; gait += dt * (v > 0.05 ? 1 : 0); P.carry = NAMES.bars * (0.55 + 0.45 * Math.abs(Math.sin(gait * 2.1))); P.ch.act = { clip: ACTS.bars, t: (M.clock / 3) % 1, kind: 'carry' }; if (p.z < NAMES.wake) wake(); }
-      else { P.charge = Math.min(100, P.charge + dt * 60); if (!radio.length && !done) finish(); }
+      else { P.charge = Math.min(100, P.charge + dt * 60); if (quiet() && !done) finish(); }
     },
     drill(dt) { // one man first, then two at once
       for (const f of foes()) if (f.watch) { f.state = 'calm'; f.ch.animate(dt); }
@@ -101,8 +102,8 @@ export function makeNames(api) {
       if (p.x < -2.8 && p.z < -21 && p.z > -39) once('beds', [0.4, 'Cass', 'These people are Halo patients.', 2.4], [2.6, 'Wren', 'Pell will want Hartmann\'s notes. Keep moving.', 3]); const f = target(); if (spared && !f) { finish(...LAST(true)); return; } if (!f || f.dead) { finish(...LAST(!!spared)); return; }
       const c = f.ch, d = Math.hypot(c.pos.x - p.x, c.pos.z - p.z); f.state = 'calm'; c.vel.set(0, 0, 0); c.crouch += (0 - c.crouch) * Math.min(1, dt * 5);
       if (spared) { walkOut(f, dt); return; }
-      if (talk < 0 && d < NAMES.near && p.z < -56 && !alive().some(q => q.state === 'fight' && q.los)) { talk = 0; radio.length = 0; if (!told.heard) { told.heard = true; radio.push([0.2, 'Hartmann', 'I built your implant. I can help you control it, or I can help Pell finish a cure.', 4.2], [4.2, 'Cass', 'Which one saves the people outside?', 2.4], [2.4, 'Hartmann', 'The cure. But I need to leave this room alive.', 3]); } }
-      if (talk >= 0) { talk += dt; turnTo(c, Math.atan2(c.pos.x - p.x, c.pos.z - p.z), dt * 5); if (!radio.length && d < 3.6) M.near = { t: 'Let Hartmann go', go: () => { spared = true; f.gone = 0; radio.length = 0; hushed(); finish(...LAST(true)); } }; }
+      if (talk < 0 && d < NAMES.near && p.z < -56 && !alive().some(q => q.state === 'fight' && q.los)) { talk = 0; hushRadio(); if (!told.heard) { told.heard = true; radio.push([0.2, 'Hartmann', 'I built your implant. I can help you control it, or I can help Pell finish a cure.', 4.2], [4.2, 'Cass', 'Which one saves the people outside?', 2.4], [2.4, 'Hartmann', 'The cure. But I need to leave this room alive.', 3]); } }
+      if (talk >= 0) { talk += dt; turnTo(c, Math.atan2(c.pos.x - p.x, c.pos.z - p.z), dt * 5); if (quiet() && d < 3.6) M.near = { t: 'Let Hartmann go', go: () => { spared = true; f.gone = 0; hushRadio(); hushed(); finish(...LAST(true)); } }; }
       c.aim.set(-Math.sin(c.yaw), 0, -Math.cos(c.yaw)); c.animate(dt);
     },
   };
@@ -113,7 +114,7 @@ export function makeNames(api) {
   const hide = f => { f.actor = true; f.burst = f.tell = f.stag = 0; f.kb = f.path = null; f.ch.group.visible = false; vanish(f, 40); };
   function blink(f) { // Sorel does what Cass can do: gone in a flash, and somewhere else. The second time the lights go too
     stage++; gone = { t: NAMES.blink }; hide(f); M.flicker = 1.4; G.shake = 0.3; if (stage > 1) { M.dark = 1; play('off', 1); }
-    radio.length = 0; radio.push(stage === 1 ? [0.3, 'Sorel', 'They said it would not hurt.', 2.6] : [0.3, 'Sorel', 'They lied.', 1.8]); save(cp());
+    hushRadio(); radio.push(stage === 1 ? [0.3, 'Sorel', 'They said it would not hurt.', 2.6] : [0.3, 'Sorel', 'They lied.', 1.8]); save(cp());
   }
   const spots = p => PERCH.map(q => [q, Math.hypot(q[0] - p.x, q[1] - p.z)]).filter(q => q[1] > 6 && q[1] < 19).sort(() => Math.random() - 0.5).map(q => q[0]);
   function appear(f, s) { const p = P.ch.pos; f.actor = false; f.ch.pos.set(s[0], 0, s[1]); f.ch.group.visible = true; f.stag = f.stun = 0; f.state = 'fight'; f.react = 0.5; f.rest = 0.5; api.know(f, p); f.ch.yaw = Math.atan2(s[0] - p.x, s[1] - p.z); f.ch.animate(0.01); near('dive', f.ch.pos, 1); spray(tA.copy(f.ch.pos).setY(1), { x: 0, y: 0.4, z: 0 }, 24, '#9fd0ff', { speed: 3, size: 0.05, life: 0.4 }); }
@@ -127,7 +128,7 @@ export function makeNames(api) {
     const c = f.ch; f.gone += dt; f.think -= dt; if (f.think <= 0) { f.think = 0.6; f.path = findPath(c.pos.x, c.pos.z, 6.8, -40.8, undefined, 10, 10)?.slice(1) || null; } const n = f.path?.[0]; if (n) { const dx = n.x - c.pos.x, dz = n.z - c.pos.z, l = Math.hypot(dx, dz); if (l < 0.3) f.path.shift(); else { c.vel.set(dx / l * 2, 0, dz / l * 2); turnTo(c, Math.atan2(-dx, -dz), dt * 7); c.pos.addScaledVector(c.vel, dt); } }
     c.aim.set(-Math.sin(c.yaw), 0, -Math.cos(c.yaw)); c.animate(dt); if (c.pos.z > -45 || f.gone > 20) { c.remove(); api.setFoes(foes().filter(q => q !== f)); }
   }
-  M.killed = f => { if (f.copy) { G.kills--; api.items().pop()?.m.removeFromParent(); return; } if (f.who === 'Hartmann') { M.near = null; radio.length = 0; } };
+  M.killed = f => { if (f.copy) { G.kills--; api.items().pop()?.m.removeFromParent(); return; } if (f.who === 'Hartmann') { M.near = null; hushRadio(); } };
 
   // ================ what to do ================
   const ABOUT = {

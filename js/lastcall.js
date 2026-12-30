@@ -196,7 +196,7 @@ export function makeLastCall(api) {
     const h = hard() ? 1 : 0, most = CALL.riot.most[h] + (liftT > 0 ? 1 : 0); if ((waveT -= dt) <= 0 && up() < most) { waveT = CALL.riot.every[h] * (liftT > 0 ? 0.8 : 1.25); const back = p.z < -60, l = back ? [[-19, 10, -76], [13, 10, -72.6], [15, 10, -84], [-9.4, 10, -76], [-20, 10, -84.6], [0, 10, -72]] : [[-19, 10, -56], [19, 10, -56], [-14, 10, -60], [15, 10, -60], [13, 10, -26], [-14, 10, -26], [0, 10, -20], [-16, 15, -40], [16, 15, -40]]; const s = l.filter(q => { const d = Math.hypot(q[0] - p.x, q[2] - p.z); return d > 7 && d < 34; }).sort(() => Math.random() - 0.5)[0]; if (s) { const heavy = liftT > 0 && liftT < 22 && !told.gorger; if (heavy) told.gorger = true; rise(...s, heavy ? 'gorger' : liftT > 0 && Math.random() < 0.16 ? 'wisp' : 'thrall'); } }
     if (!liftT) station(dt, 'lift', 2.8, 10, -79.2, 0, 'Hold to call the lift', 'Calling the lift', () => { liftT = CALL.lift[h]; play('liftgo'); toast('The lift is coming up. Hold on'); talk([0.5, 'Wren', 'It is slow. Keep moving, and keep away from the corners.', 3]); });
     else if (liftT > 0) { const was = liftT; liftT -= dt; if (was > 12 && liftT <= 12) talk([0, 'Wren', 'Ten seconds. Do not get in a corner.', 2.4]); if (liftT <= 0) { liftT = -1; setDoor('lift2', true); refreshGrid(-4, -87, 4, -78); near('liftstop', tA.set(0, 11, -80), 1, 60); play('door'); toast('The lift is here'); } }
-    else if (p.z < -80.7 && Math.abs(p.x) < 2.8 && Math.abs(p.y - 10) < 1) ride();
+    else if (doors.lift2.open >= 1 && p.z < -80.7 && Math.abs(p.x) < 2.8 && Math.abs(p.y - 10) < 1) ride();
   }
   function ride() {
     for (const f of foes()) f.ch.remove(); api.setFoes([]); brood.clear(); setDoor('lift2', false, true); play('liftgo'); put(0, 10, -83.4, PI);
