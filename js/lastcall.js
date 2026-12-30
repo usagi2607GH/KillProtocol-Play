@@ -231,7 +231,7 @@ export function makeLastCall(api) {
     M.phase = 'post'; const her = seraph.foe?.(); for (const f of foes()) if (!f.dead && f !== her) f.ch.remove(); api.setFoes(foes().filter(f => f.dead || f === her)); const a = seraph.at?.() || [0, 0.6, -46];
     show([
       [3.6, [a[0] + 2, 1.7, a[2] + 2.4], [a[0] + 1.4, 1.4, a[2] + 2], a, a, 36, () => { play('song2'); say('Seraphine', 'You broke the song.', 3); }],
-      [4.8, [a[0] + 2.2, 1.6, a[2] + 2.8], [a[0] + 1.6, 1.4, a[2] + 2.2], a, a, 36, line('Seraphine', 'Pell has the cure. Take it to the hospital.', 4)]),
+      [4.8, [a[0] + 2.2, 1.6, a[2] + 2.8], [a[0] + 1.6, 1.4, a[2] + 2.2], a, a, 36, line('Seraphine', 'Pell has the cure. Take it to the hospital.', 4)],
     ], () => { M.phase = 'drain'; seraph.clear(); setDoor('drain', true, true); refreshGrid(); P.hp = P.maxHp; save(8); toast('Checkpoint saved'); });
   }
 
