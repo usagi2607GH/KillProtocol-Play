@@ -7,6 +7,7 @@ import { raycast, clearLine, findPath, cellAt, isOpen, cellPos, nearestOpen, pus
 import { J } from './character.js';
 import { hasLook } from './body.js';
 import { lambert } from './mood.js';
+import { qual } from './qual.js';
 import { SKILLS } from './skills.js';
 import { spotted } from './move.js';
 import { rule } from './tier.js';
@@ -45,19 +46,19 @@ const MAXP = 420, MAXE = 160;
 export function makeHaze(scene) {
   const cloud = (n, add) => {
     const g = new THREE.BufferGeometry(), at = (k, s) => { const a = new THREE.BufferAttribute(new Float32Array(n * s), s); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; }, pos = at('position', 3), col = at('tint', 4), size = at('size', 1);
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { h: { value: 400 } },
-      vertexShader: 'attribute vec4 tint;attribute float size;uniform float h;varying vec4 c;void main(){vec4 p=modelViewMatrix*vec4(position,1.);c=tint;c.a*=1.-smoothstep(20.,42.,-p.z);gl_PointSize=min(size*h/max(-p.z,.2),420.);gl_Position=projectionMatrix*p;}',
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { h: { value: 400 }, mx: { value: 420 } },
+      vertexShader: 'attribute vec4 tint;attribute float size;uniform float h;uniform float mx;varying vec4 c;void main(){vec4 p=modelViewMatrix*vec4(position,1.);c=tint;c.a*=1.-smoothstep(20.,42.,-p.z);gl_PointSize=min(size*h/max(-p.z,.2),mx);gl_Position=projectionMatrix*p;}',
       fragmentShader: add ? 'varying vec4 c;void main(){float r=length(gl_PointCoord-.5)*2.;float k=max(0.,1.-r);gl_FragColor=vec4(mix(c.rgb,vec3(1.,.85,.8),pow(k,6.)),c.a*(k*k*.8+pow(k,7.)));}' : 'varying vec4 c;void main(){vec2 q=gl_PointCoord-.5;float r=length(q)*2.;gl_FragColor=vec4(c.rgb,c.a*pow(max(0.,1.-r),1.6));}' });
     const o = new THREE.Points(g, m); o.frustumCulled = false; o.renderOrder = add ? 5 : 4; o.onBeforeRender = (r, s, cam) => { m.uniforms.h.value = r.domElement.height * cam.projectionMatrix.elements[5] / 2; }; g.setDrawRange(0, 0); scene.add(o); return { o, g, pos, col, size };
   };
   const mist = cloud(MAXP, false), eyes = cloud(MAXE, true), ps = Array.from({ length: MAXP }, () => ({ t: 0, T: 1, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 1, a: 1, r: 1, g: 0, b: 0 })), C = new THREE.Color(), t = new V(); let next = 0, ne = 0;
   const H = {
     // a puff at p, thrown about by spread, that lives for T seconds and ends s metres wide
-    puff(p, colour, { n = 1, spread = 0.3, v = 0.4, up = 0.1, T = 1, s = 0.9, a = 0.4 } = {}) { C.set(colour); for (let i = 0; i < n; i++) { const q = ps[next++ % MAXP]; q.T = q.t = T * rand(0.7, 1.3); q.x = p.x + rand(-1, 1) * spread; q.y = p.y + rand(-1, 1) * spread; q.z = p.z + rand(-1, 1) * spread; q.vx = rand(-1, 1) * v; q.vy = rand(-0.5, 1) * v + up; q.vz = rand(-1, 1) * v; q.s = s * rand(0.7, 1.3); q.a = a; const k = rand(0.7, 1.15); q.r = C.r * k; q.g = C.g * k; q.b = C.b * k; } },
-    eye(p, r, g, b, a, s) { if (ne >= MAXE) return; const i = ne++; eyes.pos.setXYZ(i, p.x, p.y, p.z); eyes.col.setXYZW(i, r, g, b, a); eyes.size.setX(i, s); },
+    puff(p, colour, { n = 1, spread = 0.3, v = 0.4, up = 0.1, T = 1, s = 0.9, a = 0.4 } = {}) { C.set(colour); for (let i = 0; i < n; i++) { const q = ps[next++ % (qual.low ? 128 : MAXP)]; q.T = q.t = T * rand(0.7, 1.3); q.x = p.x + rand(-1, 1) * spread; q.y = p.y + rand(-1, 1) * spread; q.z = p.z + rand(-1, 1) * spread; q.vx = rand(-1, 1) * v; q.vy = rand(-0.5, 1) * v + up; q.vz = rand(-1, 1) * v; q.s = s * rand(0.7, 1.3); q.a = a; const k = rand(0.7, 1.15); q.r = C.r * k; q.g = C.g * k; q.b = C.b * k; } },
+    eye(p, r, g, b, a, s) { if (ne >= (qual.low ? 64 : MAXE)) return; const i = ne++; eyes.pos.setXYZ(i, p.x, p.y, p.z); eyes.col.setXYZW(i, r, g, b, a); eyes.size.setX(i, s); },
     pair(c, a, s = 0.11) { const h = c.m.head; for (const x of [-0.033, 0.033]) H.eye(t.set(x, 0.012, -0.108).multiplyScalar(c.k).applyQuaternion(h.quaternion).add(h.position), 1, 0.09, 0.06, a, s * c.k); },
-    step(dt) { let n = 0; for (const q of ps) { if (q.t <= 0) continue; q.t -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; const d = Math.exp(-dt * 1.4); q.vx *= d; q.vy *= d; q.vz *= d; const k = 1 - Math.max(0, q.t) / q.T; mist.pos.setXYZ(n, q.x, q.y, q.z); mist.col.setXYZW(n, q.r, q.g, q.b, q.a * Math.sin(Math.PI * Math.sqrt(k))); mist.size.setX(n++, q.s * (0.45 + 0.55 * k)); } done(mist, n); },
-    show() { done(eyes, ne); ne = 0; }, // once a frame, after every eye has been put in
+    step(dt) { mist.o.material.uniforms.mx.value = qual.low ? 96 : 420; let n = 0; for (const q of ps) { if (q.t <= 0) continue; q.t -= dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; const d = Math.exp(-dt * 1.4); q.vx *= d; q.vy *= d; q.vz *= d; const k = 1 - Math.max(0, q.t) / q.T; mist.pos.setXYZ(n, q.x, q.y, q.z); mist.col.setXYZW(n, q.r, q.g, q.b, q.a * Math.sin(Math.PI * Math.sqrt(k))); mist.size.setX(n++, q.s * (0.45 + 0.55 * k)); } done(mist, n); },
+    show() { eyes.o.material.uniforms.mx.value = qual.low ? 96 : 420; done(eyes, ne); ne = 0; }, // once a frame, after every eye has been put in
     clear() { for (const q of ps) q.t = 0; ne = 0; done(mist, 0); done(eyes, 0); },
   };
   const done = (c, n) => { c.g.setDrawRange(0, n); c.o.visible = n > 0; if (n) for (const a of [c.pos, c.col, c.size]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; } };

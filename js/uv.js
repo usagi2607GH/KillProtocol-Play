@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { raycast, clearLine } from './physics.js';
 import { dyn } from './mood.js';
+import { qual } from './qual.js';
 import { J } from './character.js';
 import { mouse } from './input.js';
 import { play } from './audio.js';
@@ -36,12 +37,12 @@ export function makeUV({ scene, P, foes, mission, spray, near, level }) {
   };
   U.step = dt => {
     const M = mission(), c = P.ch, want = !!P.lamp && mouse.aim && c.aimW > 0.5 && P.hp > 0 && !M?.film; if (want && lit < 0.05) play('tick', 0.6); lit += ((want ? 1 : 0) - lit) * Math.min(1, dt * 16);
-    for (let i = U.flares.length - 1; i >= 0; i--) { const f = U.flares[i]; f.t -= dt; if (f.foe) { if (f.foe.ch.group.parent) f.p.copy(f.foe.ch.p[J.chest]).add(f.off); else f.foe = null; } f.m.position.copy(f.p); const k = Math.min(1, f.t * 1.2) * (0.86 + 0.14 * Math.sin(f.t * 37)); f.l.k = 1.6 * k; f.s.scale.setScalar(1.2 + 0.5 * k + Math.random() * 0.12); if (Math.random() < dt * 22) spray(f.p, { x: 0, y: 1, z: 0 }, 1, Math.random() < 0.5 ? '#cdb2ff' : '#ffffff', { speed: 2.2, spread: 1, size: 0.022, life: 0.5 }); if (f.t <= 0) { drop(f); U.flares.splice(i, 1); } }
+    for (let i = U.flares.length - 1; i >= 0; i--) { const f = U.flares[i]; f.t -= dt; if (f.foe) { if (f.foe.ch.group.parent) f.p.copy(f.foe.ch.p[J.chest]).add(f.off); else f.foe = null; } f.m.position.copy(f.p); const k = Math.min(1, f.t * 1.2) * (0.86 + 0.14 * Math.sin(f.t * 37)); f.l.k = 1.6 * k; f.s.visible = !qual.low; f.s.scale.setScalar(1.2 + 0.5 * k + Math.random() * 0.12); if (Math.random() < dt * 22) spray(f.p, { x: 0, y: 1, z: 0 }, 1, Math.random() < 0.5 ? '#cdb2ff' : '#ffffff', { speed: 2.2, spread: 1, size: 0.022, life: 0.5 }); if (f.t <= 0) { drop(f); U.flares.splice(i, 1); } }
     for (const f of foes()) if (f.turned) { if ((f.uvT = (f.uvT || 0) - dt) <= 0) { f.uvT = 0.1; f.uv = f.gone ? 0 : U.at(f.ch.p[J.chest]); } }
   };
   U.draw = () => { // where the beam is this frame
     const c = P.ch, i = dyn.indexOf(torch); if (lit < 0.03) { if (i >= 0) dyn.splice(i, 1); beam.visible = false; return; }
-    if (i < 0) dyn.unshift(torch); torch.k = 1.5 * lit; torch.p.copy(c.muzzle); torch.dir.copy(c.aim).normalize(); beam.visible = c.group.visible; beam.position.copy(c.muzzle); beam.lookAt(tA.copy(c.muzzle).sub(torch.dir)); beam.material.opacity = 0.1 * lit; const h = raycast(torch.p, torch.dir, 9, {}); beam.scale.set(1, 1, 1).multiplyScalar(h ? Math.max(0.1, h.t / 9) : 1);
+    if (i < 0) dyn.unshift(torch); torch.k = 1.5 * lit; torch.p.copy(c.muzzle); torch.dir.copy(c.aim).normalize(); beam.visible = !qual.low && c.group.visible; beam.position.copy(c.muzzle); beam.lookAt(tA.copy(c.muzzle).sub(torch.dir)); beam.material.opacity = 0.1 * lit; const h = raycast(torch.p, torch.dir, 9, {}); beam.scale.set(1, 1, 1).multiplyScalar(h ? Math.max(0.1, h.t / 9) : 1);
   };
   return U;
 }

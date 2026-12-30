@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { castReady } from './body.js';
 import { raycast, clearLine, groundAt, pushOut, findPath, nearestOpen, isOpen, cellAt, cellPos, refreshGrid, softs, solids } from './physics.js';
 import { soft, moodStep, moodQuality } from './mood.js';
+import { qual } from './qual.js';
 import { MOVE, movePlayer, keepInside, resetMove, airborne, busy, canStrike, spotted, headroom } from './move.js';
 import { EXEC } from './execute.js';
 import { SKILLS, SKILL, REACH } from './skills.js';
@@ -87,6 +88,7 @@ function applyQuality() { // on startup, on a menu pick, and when auto mode turn
   sun.shadow.mapSize.setScalar(low ? (small ? 512 : 1024) : (small ? 1024 : 2048));
   if (low) renderer.shadowMap.needsUpdate = true;
   moodQuality(low);
+  qual.low = low;
   resize();
 }
 let perfT = 0, perfN = 0, perfSum = 0;
@@ -872,4 +874,4 @@ const QUIET = { rain: 0, hum: 0, siren: 0 }, WET = { rain: 0.7, hum: 0, siren: 0
 export function frame(dt, t = 0) { pollPad(dt, G.state, !!near, !!P.ready); if (G.state === 'intro') { if (pressed.has('skip')) cut.skip(); pressed.clear(); cut.step(dt, t); } else if (G.state === 'play') step(dt); else if (G.state === 'menu') menuShot(t); if (G.state === 'play' || G.state === 'intro') sayStep(dt); light(cam.position, Math.min(1, dt * 4)); ambient(!M || G.state === 'end' ? QUIET : G.state === 'menu' ? WET : M.sound); if (G.state === 'menu' || G.state === 'end') sound.scene = 'menu'; else if (P.hp <= 0) sound.scene = null; tickMusic(dt, G.ts, G.state === 'play' ? P.hp / P.maxHp : 1); document.body.classList.toggle('playing', G.state === 'play'); }
 function loop(now) { requestAnimationFrame(loop); const raw = now - last; const dt = Math.min(0.05, raw / 1000 || 0.016); last = now; checkView(); adapt(raw); if (QUAL.low && ++QUAL.frame % 3 === 0) renderer.shadowMap.needsUpdate = true; frame(dt, now / 1000); draw(G.state === 'play' ? P.ch.pos.x : cam.position.x, G.state === 'play' ? P.ch.pos.z : cam.position.z - 3); perfStep(raw); }
 $('load').remove();
-if (debug) window.__kp = { solids, grid: { cellAt, cellPos, isOpen }, keys, MOVE, G, P, noise, light, refs: () => refs, scene, foes: () => foes, rooms: () => rooms, step, frame, perfStep, draw: () => draw(cam.position.x, cam.position.z - 3), held, SKILL, SKILLS, startExec, hurtMe, finish, ready, cast: id => { P.ready = id; castSkill(); }, echo, load, fresh, hordeStart, toMenu, resume, findPath, spawn, alertRoom, raycast, mission: () => M, hurtFoe, items: () => items, props, setDoor, mouse, stick, press, cam, doors, stations, clearLine, chest, J, opts, SKINS, setSkin, lockOn, view, checkView, rule: () => rule, TIERS, setTier, canExecute, crew, rate, THREE, renderer, explode, bullets, TUNE, begin, newRun, intro, fresh2, uv, GUN, newPrologue, freshP, freshY, years, skipPart, opening, closing, film, saves: () => ({ saved, savedP }) }; else requestAnimationFrame(loop);
+if (debug) window.__kp = { solids, grid: { cellAt, cellPos, isOpen }, keys, MOVE, G, P, noise, light, refs: () => refs, scene, foes: () => foes, rooms: () => rooms, step, frame, perfStep, draw: () => draw(cam.position.x, cam.position.z - 3), held, SKILL, SKILLS, startExec, hurtMe, finish, ready, cast: id => { P.ready = id; castSkill(); }, echo, load, fresh, hordeStart, toMenu, resume, findPath, spawn, alertRoom, raycast, mission: () => M, hurtFoe, items: () => items, props, setDoor, mouse, stick, press, cam, doors, stations, clearLine, chest, J, opts, SKINS, setSkin, lockOn, view, checkView, rule: () => rule, qual, TIERS, setTier, canExecute, crew, rate, THREE, renderer, explode, bullets, TUNE, begin, newRun, intro, fresh2, uv, GUN, newPrologue, freshP, freshY, years, skipPart, opening, closing, film, saves: () => ({ saved, savedP }) }; else requestAnimationFrame(loop);

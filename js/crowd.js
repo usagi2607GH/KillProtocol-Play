@@ -11,6 +11,7 @@
 // Moods: 'dance' (or nothing: one of the four dances), 'pump', 'groove', 'up', 'roll', 'bar' (with a glass), 'watch' (facing the stage).
 import * as THREE from 'three';
 import { lambert } from './mood.js';
+import { qual } from './qual.js';
 import { findPath } from './physics.js';
 export const CROWD = {
   max: 64, blend: 5, // dancers, and how fast one pose turns into another
@@ -230,7 +231,7 @@ export function makeCrowd(scene) {
     d.x += (dx + sx * lim) * d.v * dt; d.z += (dz + sz * lim) * d.v * dt; d.y += (q.y - d.y) * Math.min(1, dt * 10); d.gait += d.v * dt * 0.78; }
   const crowd = {
     exits: [], from: null, group,
-    place(list) { crowd.clear(); for (const k of kinds) k.n = k.here = 0; const n = Math.min(max, list.length);
+    place(list) { crowd.clear(); for (const k of kinds) k.n = k.here = 0; const n = Math.min(qual.low ? 32 : max, list.length);
       for (let i = 0; i < n; i++) { const [x, y, z, yaw = 0, mood = 'dance'] = list[i], kind = Math.floor(i * 1.618 * 5 + rnd(i, 1) * 1.5) % 5, k = kinds[kind], of = (a, s) => a[Math.floor(rnd(i, s) * a.length)], j = k.n++; k.here++;
         const d = { i, kind, x, y, z, yaw, mood, look: k.look, state: 'dance', dance: DANCE[mood] ? mood : DANCES[Math.floor(rnd(i, 2) * 4)], pose: new Float32Array(N), flip: rnd(i, 3) < 0.5 ? 1 : -1, size: 0.94 + 0.1 * rnd(i, 4), late: (rnd(i, 5) - 0.5) * 0.16, zest: 0.7 + 0.5 * rnd(i, 6), change: 16 + Math.floor(rnd(i, 7) * 32), wait: 0, t: 0, wild: rnd(i, 8), speed: CROWD.speed[0] + (CROWD.speed[1] - CROWD.speed[0]) * rnd(i, 9), v: 0, gait: rnd(i, 10), path: null, at: 0, was: 0, stuck: 0, fresh: true, hp: CROWD.hp, wound: 0, lie: 0, tip: 0, drip: 0 }; all.push(d);
         for (const [a, c] of [['aSkin', of(SKIN, 11)], ['aTop', of(TOP, 12)], ['aLeg', of(LEG, 13)], ['aHair', of(HAIR, 14 + (rnd(i, 15) < 0.6 ? 0 : 1)) ], ['aGlow', of(GLOW, 16)]]) { col.set(c); k.g.attributes[a].setXYZ(j, col.r, col.g, col.b); } k.g.attributes.aRow.setX(j, i); }
