@@ -9,6 +9,8 @@ const sheets = () => [0, 1].map(() => ({ light: tex(), lamps: tex(), key: '' }))
 const U = { kLight: { value: maps[0].light }, kLamp: { value: maps[0].lamps }, kOn: { value: 0 }, kAmb: { value: 0.3 }, kGain: { value: 1 }, kRim: { value: new THREE.Vector4() }, kDim: { value: 1 }, kSun: { value: new THREE.Vector4() }, kJam: { value: new THREE.Vector4() }, kBox: { value: new THREE.Vector4() }, kN: { value: 3 }, kRange: { value: new THREE.Vector4() }, kDynN: { value: 0 }, kDynP: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) }, kDynC: { value: Array.from({ length: 12 }, () => new THREE.Vector3()) }, kDynD: { value: Array.from({ length: 12 }, () => new THREE.Vector4()) } };
 // Lights that move or flash: { p: Vector3, r: reach in metres, c: Color, k: strength, dir: Vector3 and cos for a beam, flat: true to stay on its own storey }. Push them here and take them out again. The twelve that matter most are drawn.
 export const dyn = [];
+let dynCap = 12; // how many moving lights the shaders draw; low quality draws fewer, which the loop below already breaks out of early
+export function moodQuality(low) { dynCap = low ? 4 : 12; }
 let wall = null, shade = null, reach = null; const sites = {}; // what is known about each level: its walls, and what each lamp reaches
 
 function site(s) { ({ x0: X0, z0: Z0, w: W, d: D, n: N } = s); U.kBox.value.set(X0, Z0, W * CELL, D * CELL); U.kN.value = N; U.kRange.value.fromArray(s.range); }
@@ -92,8 +94,8 @@ export function moodLevel(group, solids, id, s = USUAL) { site(s); survey(solids
 // Every frame: L is the level, or null for one that has its own plain light.
 const near = new THREE.Vector3(), rimC = new THREE.Color();
 function moving(eye) {
-  const l = dyn.length > 12 && eye ? dyn.map(d => [d, near.copy(d.p).sub(eye).length() - d.r * (0.6 + (d.k ?? 1) * 0.4)]).sort((a, b) => a[1] - b[1]).slice(0, 12).map(a => a[0]) : dyn;
-  U.kDynN.value = Math.min(12, l.length); for (let i = 0; i < U.kDynN.value; i++) { const d = l[i], k = d.k ?? 1; U.kDynP.value[i].set(d.p.x, d.p.y, d.p.z, d.r); U.kDynC.value[i].set(d.c.r * k, d.c.g * k, d.c.b * k); if (d.dir) U.kDynD.value[i].set(d.dir.x, d.dir.y, d.dir.z, d.cos); else U.kDynD.value[i].set(0, 0, 0, d.flat ? -3 : -2); }
+  const l = dyn.length > dynCap && eye ? dyn.map(d => [d, near.copy(d.p).sub(eye).length() - d.r * (0.6 + (d.k ?? 1) * 0.4)]).sort((a, b) => a[1] - b[1]).slice(0, dynCap).map(a => a[0]) : dyn;
+  U.kDynN.value = Math.min(dynCap, l.length); for (let i = 0; i < U.kDynN.value; i++) { const d = l[i], k = d.k ?? 1; U.kDynP.value[i].set(d.p.x, d.p.y, d.p.z, d.r); U.kDynC.value[i].set(d.c.r * k, d.c.g * k, d.c.b * k); if (d.dir) U.kDynD.value[i].set(d.dir.x, d.dir.y, d.dir.z, d.cos); else U.kDynD.value[i].set(0, 0, 0, d.flat ? -3 : -2); }
 }
 export function moodStep(L, M, eye) {
   moving(eye);

@@ -9,6 +9,8 @@ const NS = 'http://www.w3.org/2000/svg', clamp = (v, a, b) => Math.max(a, Math.m
 const el = (tag, at, into) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); into?.append(e); return e; };
 const set = (id, v) => { const e = $(id); if (e.textContent !== v) e.textContent = v; };
 const cls = (e, c, on) => { if (e.classList.contains(c) !== !!on) e.classList.toggle(c, !!on); };
+const medNs = [...document.querySelectorAll('.medn')], bagNs = [...document.querySelectorAll('.bagn')], bagsEl = $('bags'), crossEl = $('cross'); // cached: the HUD runs every frame
+let kickWas = '';
 
 // ---- messages ------------------------------------------------
 let hitT = 0, toastT = 0;
@@ -106,7 +108,7 @@ export function hud(dt, G, P, boss, prompt, objective, film, thumb) { // film: t
   // rounds
   const max = Math.max(magMax[P.w] || 1, w.mag);
   if (gunWas !== P.w) { gunWas = P.w; gunT = 2.2; $('cross').dataset.gun = P.w; magWas = w.mag; } if (P.reload > 0) gunT = Math.max(gunT, 0.7);
-  if (w.mag < magWas) kick = 1; magWas = w.mag; kick *= Math.exp(-dt * 11); $('cross').style.setProperty('--kick', kick.toFixed(2));
+  if (w.mag < magWas) kick = 1; magWas = w.mag; kick *= Math.exp(-dt * 11); { const v = kick.toFixed(2); if (v !== kickWas) { kickWas = v; crossEl.style.setProperty('--kick', v); } }
   const full = Math.min(max, w.mag + w.res), k = P.reload > 0 && P.relMax ? 1 - P.reload / P.relMax : 0, lit = P.reload > 0 ? w.mag + Math.floor((full - w.mag) * k) : w.mag;
   cls($('mag'), 'few', w.mag <= max * 0.25 && P.reload <= 0); set('mag', String(lit)); set('res', w.res === Infinity ? '' : String(w.res));
   cls(h, 'armed', mouse.aim || gunT > 0 || !!P.chain);
@@ -115,8 +117,8 @@ export function hud(dt, G, P, boss, prompt, objective, film, thumb) { // film: t
   // vitals
   const hp = Math.max(0, P.hp), heal = Math.min(P.maxHp, hp + Math.max(0, P.inject > 0 ? 45 : P.healing)); fill('life', hp > 0 ? Math.max(0.02, hp / P.maxHp) : 0); fill('due', P.healing > 0 || P.inject > 0 ? heal / P.maxHp : 0);
   if (seen !== null && hp < seen - 0.5) restart($('self')); seen = hp;
-  cls(h, 'hurting', hp < P.maxHp - 0.5 || P.healing > 0 || P.slow); cls($('heal'), 'none', P.meds < 1); cls($('heal'), 'ask', P.meds > 0 && hp < P.maxHp * 0.5 && P.healing <= 0); document.querySelectorAll('.medn').forEach(e => { if (e.textContent !== String(P.meds)) e.textContent = P.meds; });
-  $('bags').hidden = !P.bags; document.querySelectorAll('.bagn').forEach(e => { if (e.textContent !== String(P.bags || 0)) e.textContent = P.bags || 0; });
+  cls(h, 'hurting', hp < P.maxHp - 0.5 || P.healing > 0 || P.slow); cls($('heal'), 'none', P.meds < 1); cls($('heal'), 'ask', P.meds > 0 && hp < P.maxHp * 0.5 && P.healing <= 0); for (const e of medNs) { const v = String(P.meds); if (e.textContent !== v) e.textContent = v; }
+  { const noBags = !P.bags; if (bagsEl.hidden !== noBags) bagsEl.hidden = noBags; } for (const e of bagNs) { const v = String(P.bags || 0); if (e.textContent !== v) e.textContent = v; }
 
   { const v = $('vital'), f = `scaleX(${hp / P.maxHp})`; if (v.style.transform !== f) v.style.transform = f; } // the plain bar of the prologue
 

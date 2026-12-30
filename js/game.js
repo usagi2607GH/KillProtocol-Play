@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { castReady } from './body.js';
 import { raycast, clearLine, groundAt, pushOut, findPath, nearestOpen, isOpen, cellAt, cellPos, refreshGrid, softs, solids } from './physics.js';
-import { soft, moodStep } from './mood.js';
+import { soft, moodStep, moodQuality } from './mood.js';
 import { MOVE, movePlayer, keepInside, resetMove, airborne, busy, canStrike, spotted, headroom } from './move.js';
 import { EXEC } from './execute.js';
 import { SKILLS, SKILL, REACH } from './skills.js';
@@ -60,7 +60,12 @@ const FOE = {
 
 // ---- scene -----------------------------------------------------------------
 const canvas = $('view');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+// Quality: 'high' keeps everything as it was, 'low' shrinks the picture, refreshes the shadows every
+// third frame at half size and feeds the shaders fewer lights, and 'auto' (the default) turns the low
+// parts on when the frame time says the machine cannot keep up. Antialias is fixed at startup, so
+// picking 'low' drops it from the next launch.
+const savedQ = (() => { try { return JSON.parse(localStorage.getItem('killprotocol-set') || '{}').q; } catch { return null; } })();
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: savedQ !== 'low', powerPreference: 'high-performance' });
 const small = matchMedia('(pointer: coarse)').matches;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(60, 1, 0.08, 180);
@@ -69,8 +74,35 @@ const hemi = new THREE.HemisphereLight('#fff', '#456', 2), sun = new THREE.Direc
 sun.castShadow = true; sun.shadow.mapSize.setScalar(small ? 1024 : 2048); Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 50 }); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
 scene.add(hemi, sun, sun.target);
 initFx(scene); const blade = makeBlade(scene);
-function resize() { const { w, h } = view; renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.6 : 2)); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+const QUAL = { low: false, autoLow: false, scale: 1, avg: 16.7, frame: 0 };
+const ratioCap = () => Math.min(devicePixelRatio, QUAL.low ? 1 : small ? 1.6 : 2);
+function resize() { const { w, h } = view; renderer.setPixelRatio(ratioCap() * QUAL.scale); renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
 onView(resize);
+function applyQuality() { // on startup, on a menu pick, and when auto mode turns the low parts on or off
+  const low = opts.quality === 'low' || (opts.quality === 'auto' && QUAL.autoLow);
+  if (opts.quality === 'high') { QUAL.scale = 1; QUAL.autoLow = false; }
+  QUAL.low = low;
+  renderer.shadowMap.autoUpdate = !low;
+  sun.shadow.map?.dispose(); sun.shadow.map = null; // recreated at the new size on the next render
+  sun.shadow.mapSize.setScalar(low ? (small ? 512 : 1024) : (small ? 1024 : 2048));
+  if (low) renderer.shadowMap.needsUpdate = true;
+  moodQuality(low);
+  resize();
+}
+let adaptT = 0;
+function adapt(ms) { // judged once a second: step the resolution down when frames run long, back up when there is room
+  if (opts.quality === 'high' || !(ms > 0)) return;
+  const sample = Math.min(ms, 250);
+  QUAL.avg += (sample - QUAL.avg) * 0.05;
+  if ((adaptT += sample) < 1000) return;
+  adaptT = 0;
+  if (QUAL.avg > 24 && QUAL.scale > 0.5) { QUAL.scale = Math.max(0.5, QUAL.scale - 0.15); resize(); }
+  else if (QUAL.avg < 15 && QUAL.scale < 1) { QUAL.scale = Math.min(1, QUAL.scale + 0.1); resize(); }
+  if (opts.quality === 'auto') {
+    if (!QUAL.autoLow && QUAL.avg > 30) { QUAL.autoLow = true; applyQuality(); }
+    else if (QUAL.autoLow && QUAL.avg < 15 && QUAL.scale >= 1) { QUAL.autoLow = false; applyQuality(); }
+  }
+}
 const lines = [];
 
 // ---- state -----------------------------------------------------------------
@@ -79,6 +111,7 @@ export const P = { ch: null, hp: 100, maxHp: 100, charge: 100, meds: 1, w: 'pist
 const echo = { ch: null, t: 0 };
 const target = f => echo.ch && f.fooled > 0 ? echo.ch : P.ch; // who this enemy thinks they are fighting
 export let foes = [];
+let attackBusy = 0; // how many foes are mid-attack, counted once per frame in step() instead of once per foe
 export const bullets = [], bombs = [];
 let rooms = [], saved = null, M = null; // M: what the current level does, from mission.js. Horde mode has none
 
@@ -134,7 +167,7 @@ export function load(s) {
 }
 const SKINS = { cass: 'Cass', noir: 'Noir', phantom: 'Phantom', ronin: 'Ronin', viper: 'Viper' };
 let lastcall = null, mission = null, prologue = null, names = null, after = null; // after: a jump to another part, made before the next frame
-const opts = { size: 1, hints: true, dot: false, auto: true, follow: true, tier: 'normal', skin: 'cass' }; // size, hints and dot are set in the pause menu, tier and skin in the main menu
+const opts = { size: 1, hints: true, dot: false, auto: true, follow: true, tier: 'normal', skin: 'cass', quality: 'auto' }; // size, hints and dot are set in the pause menu, tier and skin in the main menu
 const fresh = () => ({ level: 'tower', tier: opts.tier, cp: 0, perks: [], skills: [], meds: 1, w: 'pistol', guns: newGuns() });
 const freshP = () => { const g = newGuns(); g.smg = { have: true, mag: GUN.smg.mag, res: 90 }; return { level: 'flats', tier: opts.tier, cp: 0, perks: [], skills: [], meds: 1, w: 'smg', guns: g }; }; // the prologue: a rifle, which handles like the machine pistol, and a pistol
 
@@ -224,7 +257,7 @@ function foeStep(f, dt) {
     // attack
     if (f.react <= 0 && (P.hp > 0 || prey)) {
       f.rest -= dt;
-      const busy = foes.filter(o => !o.dead && o !== f && (o.burst > 0 || o.tell > 0)).length;
+      const busy = attackBusy - (f.burst > 0 || f.tell > 0 ? 1 : 0); // attackBusy counts this foe too when it is already attacking
       if (f.burst <= 0 && f.tell <= 0 && f.rest <= 0 && !f.flank && (f.los || f.pin > 0) && P.mode !== 'exec' && dist < d.max * 1.5 && (busy < (G.horde ? attackers(G.horde.wave) : TUNE.attackers) || f.type === 'boss')) { f.tell = 0.34; f.burst = Math.round(rand(...d.burst)); play('tick', 0.5); }
       if (f.tell > 0) { f.tell -= dt; if (f.tell < 0.24 && Math.random() < dt * 45) spray(c.muzzle, { x: 0, y: 0, z: 0 }, 1, '#ff5a36', { speed: 0.3, size: 0.07, life: 0.12, g: 0 }); } // the muzzle glints once the gun is up
       else if (f.burst > 0 && f.cool <= 0) { if (!f.los && !(f.pin > 0) && f.burst < 3) f.burst = 0; else { foeShoot(f, dist); f.burst--; f.cool = d.gap; } if (f.burst <= 0) f.rest = rand(...d.rest); }
@@ -688,7 +721,7 @@ export function step(rdt) {
   if (G.stop > 0) { G.stop -= rdt; } // hit stop: a beat of near-frozen time when a blow lands
   let want = 1; if (P.slow) want = TUNE.slowWorld; if (P.mode === 'air' && P.diveSlow) want = Math.min(want, TUNE.diveWorld); if (G.killcam) { want = 0.2; G.killcam.t -= rdt; if (G.killcam.t <= 0) G.killcam = null; } if (P.chain) want = 0.03; if (P.hp <= 0) want = 0.3;
   const was = G.ts < 0.6; G.ts += (want - G.ts) * (1 - Math.exp(-rdt * 13)); if (Math.abs(G.ts - want) < 0.01) G.ts = want; if (was !== G.ts < 0.6) setSlow(G.ts);
-  const hs = G.stop > 0 ? 0.03 : 1, wdt = rdt * G.ts * hs; camera(rdt); playerStep(rdt * hs, wdt); tactics(wdt); for (const f of foes) foeStep(f, wdt); bulletStep(wdt); uv.step(wdt); G.horde ? hordeFlow(wdt) : flow(wdt, rdt); if (G.state !== 'play') return; updateLevel(wdt, G.clock); updateFx(wdt, rdt, bullets, cam.position, G.ts < 0.6);
+  const hs = G.stop > 0 ? 0.03 : 1, wdt = rdt * G.ts * hs; camera(rdt); playerStep(rdt * hs, wdt); tactics(wdt); attackBusy = 0; for (const o of foes) if (!o.dead && (o.burst > 0 || o.tell > 0)) attackBusy++; for (const f of foes) foeStep(f, wdt); bulletStep(wdt); uv.step(wdt); G.horde ? hordeFlow(wdt) : flow(wdt, rdt); if (G.state !== 'play') return; updateLevel(wdt, G.clock); updateFx(wdt, rdt, bullets, cam.position, G.ts < 0.6);
   if (P.hp <= 0 && (P.dead -= rdt) <= 0) { G.state = 'dead'; document.exitPointerLock?.(); $('dtext').textContent = G.horde ? hordeResult() : ''; cardAt = performance.now(); show('dead', true); $('retry').focus(); }
   hint(rdt); const boss = M ? M.boss : foes.find(f => f.type === 'boss' && !f.dead && f.state === 'fight'); if (G.state === 'play') hud(rdt, G, P, boss, near?.t, objective(), !!M?.film, thumbs() && thumbState(rdt));
 }
@@ -765,9 +798,9 @@ function finish() { if (G.state !== 'play') return; document.exitPointerLock?.()
 try { saved = JSON.parse(localStorage.getItem('killprotocol-l1')); if (!saved || saved.level !== 'tower' || !(saved.cp < 6) || !saved.guns) saved = null; } catch { saved = null; }
 try { saved2 = JSON.parse(localStorage.getItem('killprotocol-l2')); if (!saved2 || saved2.level !== 'vesper' || !(saved2.cp > 0 && saved2.cp < 9) || !saved2.guns) saved2 = null; } catch { saved2 = null; }
 try { savedP = JSON.parse(localStorage.getItem('killprotocol-p')); if (!savedP || !['flats', 'years'].includes(savedP.level) || !(savedP.cp > 0 && savedP.cp < 6) || !savedP.guns) savedP = null; } catch { savedP = null; }
-try { const m = JSON.parse(localStorage.getItem('killprotocol-set') || '{}'); if (m.s) mouse.sens = m.s; held.auto = !!m.a; held.quick = !!m.q; held.icons = ['xb', 'ps', 'sw'].includes(m.i) ? m.i : ''; opts.hints = !m.h; if (m.z >= 0.7 && m.z <= 1.5) opts.size = m.z; opts.dot = !!m.d; opts.auto = !m.f; opts.follow = !m.c; if (TIERS[m.t]) opts.tier = m.t; if (SKINS[m.k]) opts.skin = m.k; if (m.m) { setMuted(true); $('mute').textContent = 'Sound: off'; $('mute').dataset.off = 1; } } catch {}
+try { const m = JSON.parse(localStorage.getItem('killprotocol-set') || '{}'); if (m.s) mouse.sens = m.s; held.auto = !!m.a; held.quick = !!m.q; held.icons = ['xb', 'ps', 'sw'].includes(m.i) ? m.i : ''; opts.hints = !m.h; if (m.z >= 0.7 && m.z <= 1.5) opts.size = m.z; opts.dot = !!m.d; opts.auto = !m.f; opts.follow = !m.c; if (TIERS[m.t]) opts.tier = m.t; if (SKINS[m.k]) opts.skin = m.k; if (['auto', 'high', 'low'].includes(m.q)) opts.quality = m.q; if (m.m) { setMuted(true); $('mute').textContent = 'Sound: off'; $('mute').dataset.off = 1; } } catch {}
 $('sens').value = mouse.sens; $('cont').hidden = !(saved && saved.cp > 0);
-const keep = () => { try { localStorage.setItem('killprotocol-set', JSON.stringify({ s: mouse.sens, m: !!$('mute').dataset.off, a: held.auto, q: held.quick, i: held.icons, h: !opts.hints, f: !opts.auto, c: !opts.follow, d: opts.dot, z: opts.size, t: opts.tier, k: opts.skin })); } catch {} };
+const keep = () => { try { localStorage.setItem('killprotocol-set', JSON.stringify({ s: mouse.sens, m: !!$('mute').dataset.off, a: held.auto, q: held.quick, i: held.icons, h: !opts.hints, f: !opts.auto, c: !opts.follow, d: opts.dot, z: opts.size, t: opts.tier, k: opts.skin, q: opts.quality })); } catch {} };
 const showSize = () => { $('hudpct').textContent = Math.round(opts.size * 100) + '%'; document.documentElement.style.setProperty('--hud', opts.size); }; $('hudsize').value = opts.size; showSize(); $('hudsize').oninput = e => { opts.size = +e.target.value; showSize(); keep(); };
 $('sens').oninput = e => { mouse.sens = +e.target.value; keep(); };
 // With the page turned, browsers do not follow a finger along a slider, so it is worked out here
@@ -807,6 +840,10 @@ const showFire = () => { $('autofire').textContent = 'Auto-fire: ' + (opts.auto 
 const showFollow = () => { $('follow').textContent = 'Camera follow: ' + (opts.follow ? 'on' : 'off'); }; showFollow(); $('follow').onclick = () => { opts.follow = !opts.follow; showFollow(); keep(); };
 const showDot = () => { $('aimdot').textContent = 'Crosshair: ' + (opts.dot ? 'dot' : 'full'); document.body.classList.toggle('dotonly', opts.dot); }; showDot(); $('aimdot').onclick = () => { opts.dot = !opts.dot; showDot(); keep(); };
 $('mute').onclick = () => { const off = !$('mute').dataset.off; off ? $('mute').dataset.off = 1 : delete $('mute').dataset.off; $('mute').textContent = off ? 'Sound: off' : 'Sound: on'; setMuted(off); keep(); };
+const showQuality = () => { $('quality').textContent = 'Quality: ' + opts.quality; };
+showQuality();
+$('quality').onclick = () => { const l = ['auto', 'high', 'low']; opts.quality = l[(l.indexOf(opts.quality) + 1) % 3]; showQuality(); keep(); applyQuality(); };
+applyQuality(); // the saved tier, now that opts is loaded
 $('start').onclick = newRun; $('prolog').onclick = newPrologue; $('contp').onclick = () => begin(savedP); $('skipp').onclick = skipPart; $('cont').onclick = () => begin(saved); $('go').onclick = $('qgo').onclick = resume; $('details').onclick = quest; $('horde').onclick = () => begin(hordeStart()); $('restart').onclick = restart; $('retry').onclick = () => { if (tooSoon()) return; const d = G.deaths; restart(); G.deaths = d; }; $('quit').onclick = $('dquit').onclick = toMenu; $('again').onclick = () => { if (!tooSoon()) L.id === 'vesper' ? level2() : newRun(); }; $('start2').onclick = level2; $('cont2').onclick = () => whenHere(() => begin(saved2)); $('onward').onclick = () => { if (!tooSoon()) level2(); }; $('equit').onclick = () => { if (!tooSoon()) toMenu(); };
 // pointerdown, not click: phones send no click while the other thumb is on the stick
 let useBy = null; for (const [id, a] of [['pausebtn', 'pause'], ['prompt', 'use']]) $(id).onpointerdown = e => { e.preventDefault(); e.stopPropagation(); if (G.state === 'play') { press(a); if (a === 'use') { holdUse('touch', true); useBy = e.pointerId; } } };
@@ -821,6 +858,6 @@ function menuShot(t) { const c = P.ch, tall = cam.aspect < 1; c.mode = 'ground';
 addEventListener('pointerdown', startAudio); addEventListener('keydown', startAudio); // browsers allow sound only after the first press
 const QUIET = { rain: 0, hum: 0, siren: 0 }, WET = { rain: 0.7, hum: 0, siren: 0 };
 export function frame(dt, t = 0) { pollPad(dt, G.state, !!near, !!P.ready); if (G.state === 'intro') { if (pressed.has('skip')) cut.skip(); pressed.clear(); cut.step(dt, t); } else if (G.state === 'play') step(dt); else if (G.state === 'menu') menuShot(t); if (G.state === 'play' || G.state === 'intro') sayStep(dt); light(cam.position, Math.min(1, dt * 4)); ambient(!M || G.state === 'end' ? QUIET : G.state === 'menu' ? WET : M.sound); if (G.state === 'menu' || G.state === 'end') sound.scene = 'menu'; else if (P.hp <= 0) sound.scene = null; tickMusic(dt, G.ts, G.state === 'play' ? P.hp / P.maxHp : 1); document.body.classList.toggle('playing', G.state === 'play'); }
-function loop(now) { requestAnimationFrame(loop); const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; checkView(); frame(dt, now / 1000); draw(G.state === 'play' ? P.ch.pos.x : cam.position.x, G.state === 'play' ? P.ch.pos.z : cam.position.z - 3); }
+function loop(now) { requestAnimationFrame(loop); const raw = now - last; const dt = Math.min(0.05, raw / 1000 || 0.016); last = now; checkView(); adapt(raw); if (QUAL.low && ++QUAL.frame % 3 === 0) renderer.shadowMap.needsUpdate = true; frame(dt, now / 1000); draw(G.state === 'play' ? P.ch.pos.x : cam.position.x, G.state === 'play' ? P.ch.pos.z : cam.position.z - 3); }
 $('load').remove();
 if (debug) window.__kp = { solids, grid: { cellAt, cellPos, isOpen }, keys, MOVE, G, P, noise, light, refs: () => refs, scene, foes: () => foes, rooms: () => rooms, step, frame, draw: () => draw(cam.position.x, cam.position.z - 3), held, SKILL, SKILLS, startExec, hurtMe, finish, ready, cast: id => { P.ready = id; castSkill(); }, echo, load, fresh, hordeStart, toMenu, resume, findPath, spawn, alertRoom, raycast, mission: () => M, hurtFoe, items: () => items, props, setDoor, mouse, stick, press, cam, doors, stations, clearLine, chest, J, opts, SKINS, setSkin, lockOn, view, checkView, rule: () => rule, TIERS, setTier, canExecute, crew, rate, THREE, renderer, explode, bullets, TUNE, begin, newRun, intro, fresh2, uv, GUN, newPrologue, freshP, freshY, years, skipPart, opening, closing, film, saves: () => ({ saved, savedP }) }; else requestAnimationFrame(loop);
