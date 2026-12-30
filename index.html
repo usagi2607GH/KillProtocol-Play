@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>KillProtocol</title>
+<meta name="claude:search" content="KillProtocol: a playable 3D third person assassin shooter in the browser, with a prologue, five short missions and two full levels. In level 1 the player breaks into a tower in the rain and is hunted by a target who does not stay dead. In level 2 the trail leads to Vesper, a nightclub run by a gang, and the old baths under it, with two bosses and infected who get back up. Also has a horde mode. Plays with keyboard and mouse, a controller, or touch with lock-on aiming. Also known as a vampire shooter or stealth action game demo.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@600;800;900&family=Sofia+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="css/game.css">
+<link rel="stylesheet" href="css/hud.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}</script>
+</head><body>
+<canvas id="view" tabindex="-1"></canvas>
+<div id="tint"></div><div id="red"></div><div id="hurt"></div>
+
+<div id="hud" hidden>
+  <svg id="cross" viewBox="-40 -40 80 80" data-hit="" data-gun="pistol" aria-hidden="true">
+    <g id="ticks">
+      <g class="g-pistol"><rect x="-1.5" y="8" width="3" height="10"/><rect x="-1.5" y="8" width="3" height="10" transform="rotate(120)"/><rect x="-1.5" y="8" width="3" height="10" transform="rotate(240)"/></g>
+      <g class="g-smg"><rect x="-1.5" y="9" width="3" height="9"/><rect x="-1.5" y="9" width="3" height="9" transform="rotate(90)"/><rect x="-1.5" y="9" width="3" height="9" transform="rotate(180)"/><rect x="-1.5" y="9" width="3" height="9" transform="rotate(270)"/></g>
+      <g class="g-shotgun"><path d="M-17 -17A24 24 0 0 0 -17 17L-14.8 14.8A21 21 0 0 1 -14.8 -14.8Z"/><path d="M17 -17A24 24 0 0 1 17 17L14.8 14.8A21 21 0 0 0 14.8 -14.8Z"/></g>
+      <g class="g-flare"><path d="M0 -16L14 8H-14ZM0 -12L-10.6 6H10.6Z" fill-rule="evenodd"/></g>
+    </g>
+    <circle id="dot" r="2"/>
+    <path id="lockmark" d="M-26 -16V-26H-16M16 -26H26V-16M26 16V26H16M-16 26H-26V16"/>
+    <g id="hitx"><rect x="-1.5" y="11" width="3" height="11" transform="rotate(45)"/><rect x="-1.5" y="11" width="3" height="11" transform="rotate(135)"/><rect x="-1.5" y="11" width="3" height="11" transform="rotate(225)"/><rect x="-1.5" y="11" width="3" height="11" transform="rotate(315)"/></g>
+  </svg>
+  <div id="top"><span id="obj"></span><kbd data-k="tab">TAB</kbd></div>
+  <div id="toast" role="status"></div>
+  <div id="boss" hidden><b id="bossname">Holt</b><div class="shield"><i id="bosssh"></i></div><div class="life"><i id="bosslag"></i><i id="bosshp"></i></div><div class="stun"><i id="bossstun"></i></div></div>
+  <div id="foot">
+    <div id="exec" hidden><kbd id="execkey"></kbd><span>Execute</span></div>
+    <div id="cast"><kbd id="castkey"></kbd><b id="readyname"></b></div>
+    <div id="hint" hidden></div>
+  </div>
+  <div id="self">
+    <svg id="implant" viewBox="0 0 198 134" aria-hidden="true"><defs><mask id="notch" maskUnits="userSpaceOnUse" x="0" y="0" width="198" height="134"><path id="marks"/></mask></defs><path id="plate"/><g mask="url(#notch)"><path class="back"/><path id="due" pathLength="100"/><path id="life" pathLength="100"/></g><path id="spent"/><path id="charge" pathLength="100"/><g id="skills"></g></svg>
+    <div id="vitals"><i id="vital"></i></div><strong id="mag"></strong><small id="res"></small>
+    <div id="kit"><div id="heal"><svg viewBox="-9 -9 18 18" aria-hidden="true"><path transform="rotate(45)" d="M-3.4 -10.5H3.4V-8.3H1.1V-6.3H4.6V-4.1H3.2V3.6L1 6V11H-1V6L-3.2 3.6V-4.1H-4.6V-6.3H-1.1V-8.3H-3.4Z"/><path class="dose" transform="rotate(45)" d="M-3.2 -1.6H.4M-3.2 1.2H.4"/></svg><b class="medn">1</b><kbd data-k="h">H</kbd></div><div id="bags" hidden><svg viewBox="-9 -9 18 18" aria-hidden="true"><path d="M-4.5 -5H-1.8V-8H1.8V-5H4.5Q6 -5 6 -3.5V6.5Q6 8 4.5 8H-4.5Q-6 8 -6 6.5V-3.5Q-6 -5 -4.5 -5Z"/></svg><b class="bagn">0</b><kbd data-k="g">G</kbd></div><svg id="gun" viewBox="0 0 60 22" aria-hidden="true"><path class="g-pistol" d="M20 3H50V9H36L35 12H31L29 20H21L23 9H20Z"/><path class="g-smg" d="M10 4H32V2H35V4H54V8H42V10H37V20H31V10H28L26 17H20L22 9H10Z"/><path class="g-shotgun" d="M1 9L15 5H59V8H38V11H25V9L18 10L3 15Z"/><path class="g-magnum" d="M14 3H56V7H36V11H31L28 21H20L22 11H16Z"/><path class="g-drum" d="M4 4H40V2H58V7H40V9A7 7 0 1 1 26 11L24 18H18L20 9H4Z"/><path class="g-flare" d="M18 2H44V11H34L32 13H30L27 21H20L22 11H18Z"/></svg></div>
+    <div id="caps"><kbd data-k="1" data-slot="1">1</kbd><kbd data-k="2" data-slot="2">2</kbd><kbd data-k="3" data-slot="3">3</kbd><kbd data-k="4" data-slot="4">4</kbd><kbd data-k="lb" id="castcap">LB</kbd></div>
+  </div>
+</div>
+<div id="touch" hidden>
+  <div id="pad"><i id="knob"></i></div>
+  <div data-act="fire" class="t fire"></div><div data-act="jump" class="t dive"></div><div data-act="roll" class="t roll"></div><div data-act="crouch" class="t crouch"></div><div data-act="letgo" class="t letgo none"></div><div data-act="heal" class="t heal s-heal none"><em class="medn">1</em></div>
+  <div data-act="k1" class="t skl slow none"></div><div data-act="k2" class="t skl chain none"></div><div data-act="k3" class="t skl pulse none"></div><div data-act="k4" class="t skl echo none"></div><div data-act="k5" class="t skl blood none"><em class="bagn">0</em></div>
+  <div data-act="reload" id="tapreload" aria-label="Reload"></div><div data-act="next" id="tapswap" class="none" aria-label="Change weapon"><svg viewBox="0 0 60 22" aria-hidden="true"><path class="g-pistol" d="M20 3H50V9H36L35 12H31L29 20H21L23 9H20Z"/><path class="g-smg" d="M10 4H32V2H35V4H54V8H42V10H37V20H31V10H28L26 17H20L22 9H10Z"/><path class="g-shotgun" d="M1 9L15 5H59V8H38V11H25V9L18 10L3 15Z"/><path class="g-magnum" d="M14 3H56V7H36V11H31L28 21H20L22 11H16Z"/><path class="g-drum" d="M4 4H40V2H58V7H40V9A7 7 0 1 1 26 11L24 18H18L20 9H4Z"/><path class="g-flare" d="M18 2H44V11H34L32 13H30L27 21H20L22 11H18Z"/></svg></div>
+</div>
+<button id="prompt" hidden><kbd data-k="e">E</kbd><span id="ptext"></span></button>
+<button id="pausebtn" aria-label="Pause"><i></i><i></i></button>
+
+<div id="fade" hidden></div>
+<div id="intro" hidden><i></i><i></i><div id="introblack"></div><p id="introwords"><small id="introsmall"></small><b id="introbig"></b></p><button id="skip"><kbd data-k="space">SPACE</kbd><span>Skip</span></button></div>
+
+<p id="title"><small id="titlesmall"></small><b id="titlebig"></b></p>
+<p id="say" role="status"><b id="sayer"></b><span id="saytext"></span></p>
+
+<main id="menu">
+  <header><h1>KillProtocol</h1><button id="helpbtn" class="quiet">Controls</button></header>
+  <div id="modes">
+    <div class="mission" role="group" aria-labelledby="lbl-p"><span class="mname"><small id="sub-p">Ten years earlier</small><b id="lbl-p">Prologue</b></span><button id="contp" class="cont" hidden>Continue</button><button id="prolog">Start</button></div>
+    <div class="mission" role="group" aria-labelledby="lbl-m"><span class="mname"><small id="sub-m">Level 1</small><b id="lbl-m">Before Sunrise</b></span><button id="cont" class="cont" hidden>Continue</button><button id="start">Start</button></div>
+    <div class="mission" role="group" aria-labelledby="lbl-n"><span class="mname"><small id="sub-n">Level 2</small><b id="lbl-n">Last Call</b></span><button id="cont2" class="cont" hidden>Continue</button><button id="start2">Start</button></div>
+    <div class="mission" role="group" aria-labelledby="lbl-h"><span class="mname"><small id="sub-h">Endless waves</small><b id="lbl-h">Horde mode</b></span><button id="horde">Start</button></div>
+  </div>
+  <div id="setup">
+    <span class="mlbl" id="lbl-d">Difficulty</span><div id="tierrow"><div id="tier" role="radiogroup" aria-labelledby="lbl-d"><button role="radio" data-tier="normal">Normal</button><button role="radio" data-tier="hard">Challenging</button></div><p id="tiertext"></p></div>
+    <span class="mlbl" id="lbl-o">Operative</span><div id="skin" role="radiogroup" aria-labelledby="lbl-o"><button role="radio" data-skin="cass">Cass</button><button role="radio" data-skin="noir">Noir</button><button role="radio" data-skin="phantom">Phantom</button><button role="radio" data-skin="ronin">Ronin</button><button role="radio" data-skin="viper">Viper</button></div>
+  </div>
+</main>
+<section id="help" class="card wide" hidden aria-labelledby="helpt"><h2 id="helpt">Controls</h2>
+  <dl id="keys"><div><dt>WASD</dt><dd>Move</dd></div><div><dt>Mouse</dt><dd>Look, hold right button to aim</dd></div><div><dt>Click</dt><dd>Tap to strike or execute, shoot while aiming</dd></div><div><dt>Shift</dt><dd>Sprint until you stop, vault low obstacles</dd></div><div><dt>Space</dt><dd>Jump, double jump, climb</dd></div><div><dt>C</dt><dd>Crouch, take cover, slide from a sprint</dd></div><div><dt>Q</dt><dd>Dodge, also in the air</dd></div><div><dt>1 2 3 4</dt><dd>Ready a skill, click to cast</dd></div><div><dt>R, H, E</dt><dd>Reload, heal, use or hold to turn a winch</dd></div><div><dt>G</dt><dd>Throw a blood bag</dd></div><div><dt>X, wheel</dt><dd>Change weapon</dd></div><div><dt>Tab</dt><dd>Mission details</dd></div></dl>
+  <dl id="pkeys"><div><dt>Sticks</dt><dd>Move and look</dd></div><div><dt><kbd data-k="r"></kbd> <kbd data-k="l"></kbd></dt><dd>Tap to strike or execute, hold to aim and shoot</dd></div><div><dt><kbd data-k="a"></kbd></dt><dd>Jump, double jump, climb</dd></div><div><dt><kbd data-k="b"></kbd></dt><dd>Crouch, take cover, slide from a sprint</dd></div><div><dt><kbd data-k="rb"></kbd></dt><dd>Dodge, also in the air</dd></div><div><dt><kbd data-k="ls"></kbd></dt><dd>Click to sprint until you stop, vault low obstacles</dd></div><div><dt><kbd data-k="lb"></kbd> + <kbd data-k="x"></kbd> <kbd data-k="y"></kbd></dt><dd>Select a skill, <kbd data-k="lb"></kbd> alone casts it</dd></div><div><dt><kbd data-k="x"></kbd></dt><dd>Reload, use</dd></div><div><dt><kbd data-k="y"></kbd></dt><dd>Change weapon</dd></div><div><dt><kbd data-k="up"></kbd> <kbd data-k="down"></kbd></dt><dd>Heal, throw a blood bag</dd></div><div><dt><kbd data-k="tab"></kbd></dt><dd>Mission details</dd></div></dl>
+  <p id="tkeys">Hold the phone sideways. Left thumb moves, right thumb looks. Tap Attack to strike, hold it to use the gun. Tap an enemy to pick who to aim at. Tap the ammo to reload.</p>
+  <button id="helpok" class="main">Back</button></section>
+<section id="pause" class="card" hidden><h2>Paused</h2><button id="go" class="main">Resume</button><button id="details">Mission details</button><button id="restart">Restart from checkpoint</button><button id="skipp" hidden>Skip prologue</button><button id="ease" hidden>Switch to Normal</button><div class="opts"><button id="hints">Hints: on</button><button id="aimdot">Crosshair: full</button><button id="mute">Sound: on</button><button id="quick">Quick skill cast: off</button><button id="autofire" hidden>Auto-fire: on</button><button id="autorun">Controller auto sprint: off</button><button id="follow" hidden>Camera follow: on</button><button id="icons">Controller icons: auto</button></div><div class="sliders"><label for="sens">Look speed<input id="sens" type="range" min="0.3" max="2.5" step="0.1"></label><label for="hudsize"><span>HUD size <b id="hudpct">100%</b></span><input id="hudsize" type="range" min="0.7" max="1.5" step="0.1" value="1"></label></div><button id="quit">Main menu</button></section>
+<section id="quest" class="card" hidden><small id="qphase"></small><h2 id="qgoal"></h2><p id="qnext"></p><p id="qtext"></p><button id="qgo" class="main">Back to the game</button></section>
+<section id="dead" class="card" hidden><h2>You died</h2><p id="dtext"></p><button id="retry" class="main">Try again</button><button id="dquit">Main menu</button></section>
+<section id="station" class="card wide" hidden><h2 id="stitle"></h2><p id="sskill"></p><div id="perks"></div></section>
+<section id="end" class="card wide" hidden><h2 id="endt">Level 1 complete</h2><b id="rank" hidden></b><p id="rankwhy"></p><p id="stats"></p><button id="onward" class="main">Next: Last Call</button><button id="again">Play again</button><button id="equit">Main menu</button></section>
+<div id="load">Loading the level</div>
+<script type="module" src="js/game.js"></script>
+</body></html>

@@ -1,0 +1,102 @@
+/* The in-game HUD. Everything hugs the screen's edges: the objective top left, hints bottom left, the player bottom right. No panels: flat marks with a dark ink edge,
+   so they read on white linen and in dark rooms. */
+:root{--hud:1;--edge:rgba(8,24,31,.78);--dim:rgba(8,24,31,.55)}
+#hud{position:fixed;inset:0;overflow:hidden;pointer-events:none;--l:max(24px,var(--sl));--r:max(24px,var(--sr));--b:max(20px,var(--sb));--t:max(16px,var(--st))}
+#hud.film>*,.film #touch,.film #hurt{opacity:0!important}
+#top,#toast,#hint,#boss b,#cast,#exec,#prompt,#ammo{color:#fff;-webkit-text-stroke:3.5px var(--edge);paint-order:stroke fill;stroke-linejoin:round}
+kbd{font:800 13px/1 "Sofia Sans",sans-serif;display:inline-grid;place-items:center;min-width:21px;height:21px;padding:0 5px;border-radius:4px;background:var(--paper);color:var(--ink);box-shadow:0 0 0 1.5px var(--edge);-webkit-text-stroke:0;white-space:nowrap}kbd:empty{display:none}
+kbd.btn{display:inline-block;min-width:0;width:auto;height:auto!important;padding:0!important;background:none;box-shadow:none;position:relative;line-height:0;vertical-align:-.3em;font-size:21px}kbd.btn span{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0}kbd.btn svg{display:block;overflow:visible;filter:drop-shadow(0 0 1.2px var(--edge)) drop-shadow(0 0 1.2px var(--edge))}
+#hint kbd.btn{font-size:20px}#top kbd.btn{font-size:18px}#pkeys kbd.btn{font-size:20px}@container view (max-height:480px){#pause{left:max(16px,var(--sl));transform:translateY(-50%)}#pkeys kbd.btn{font-size:16px}}
+
+/* the size set in the pause menu. Each block grows from the edge or corner it sits on, so the margins stay. The crosshair and the touch buttons keep their size */
+#self,#top,#toast,#foot,#prompt,#boss{scale:var(--hud,1)}#self{transform-origin:100% 100%}#top,#toast,.touch #foot{transform-origin:0 0}#foot,#prompt{transform-origin:0 100%}#boss{transform-origin:50% 0}.touch #self{transform-origin:100% 0}
+
+/* light on the screen's edges: overclock, low health, and where a shot came from */
+#tint,#red,#hurt,#hurt i{position:fixed;inset:0;pointer-events:none}#tint,#red,#hurt i{opacity:0}
+#tint{transition:opacity .25s;background:radial-gradient(ellipse at center,transparent 58%,rgba(6,52,62,.72))}.slowed #tint{opacity:1}
+#red{transition:opacity .5s;background:radial-gradient(ellipse at center,transparent 60%,rgba(140,10,6,.8))}.playing.low #red{opacity:.6}
+#hurt i{background:radial-gradient(ellipse 15% 34% at var(--x) var(--y),rgba(200,28,12,.9),transparent)}#hurt i.go{animation:hurt .9s ease-in}@keyframes hurt{0%,25%{opacity:1}}
+
+/* crosshair: a dot in a fight, marks only while aiming */
+#cross{position:absolute;left:50%;top:50%;width:80px;height:80px;margin:-40px;overflow:visible;--c:#fff;--kick:0}#cross.foe,#cross.exe{--c:var(--red)}.readied #cross{--c:var(--teal)}
+#cross rect,#dot,#ticks path{fill:var(--c);stroke:var(--edge);stroke-width:2;paint-order:stroke}
+#dot{opacity:0;transition:opacity .4s}.awake #dot,.exe #dot{opacity:1}
+#ticks{opacity:0;transform:scale(1.5);transition:opacity .12s,transform .16s}.aiming #ticks,.readied #ticks{opacity:1;transform:scale(calc(1 + var(--kick)*.45))}
+.dotonly #ticks{display:none}.dotonly #dot{r:2.8px}.dotonly.aiming #dot,.dotonly .readied #dot{opacity:1}#ticks>g{display:none}#cross[data-gun=pistol] .g-pistol,#cross[data-gun=smg] .g-smg,#cross[data-gun=shotgun] .g-shotgun,#cross[data-gun=magnum] .g-pistol,#cross[data-gun=drum] .g-smg,#cross[data-gun=flare] .g-flare{display:block}
+#lockmark{display:none;fill:none;stroke:var(--red);stroke-width:3.5;filter:drop-shadow(0 0 1px var(--edge)) drop-shadow(0 0 1px var(--edge))}#cross.locked #lockmark{display:block;animation:snap .18s ease-out}@keyframes snap{from{transform:scale(1.7);opacity:0}}
+#hitx{display:none}#cross:not([data-hit=""]) #hitx{display:block}#cross[data-hit=head] #hitx,#cross[data-hit=kill] #hitx{--c:var(--red);transform:scale(1.35)}#cross[data-hit=block] #hitx{opacity:.45}
+
+/* bottom right: the implant. ui.js draws it and places the buttons. It dims when nothing is happening */
+#self{position:absolute;right:var(--r);bottom:var(--b);width:198px;height:134px;transition:opacity .15s}#hud:not(.awake):not(.armed):not(.skilled):not(.hurting) #self{opacity:.5;transition-duration:.9s}
+#implant{position:absolute;inset:0;width:100%;height:100%;overflow:visible}#implant path{fill:none}#self.go #implant{animation:jolt .28s}@keyframes jolt{25%{translate:-5px 0}60%{translate:3px 0}}
+#plate{--g:rgba(8,20,26,.76);stroke:var(--g);stroke-width:5;stroke-linejoin:round}#implant #plate{fill:var(--g)}
+#marks{stroke:#fff;stroke-width:9}#implant .back,#due,#life{stroke-width:6}#implant .back{stroke:rgba(255,255,255,.2)}#life{stroke:#fff;transition:stroke .2s}.low #life{stroke:#ff5a3c}#due{stroke:var(--teal);opacity:.6}
+#charge,#spent{stroke-width:2.6}#charge{stroke:var(--teal)}#spent{stroke:rgba(255,255,255,.14)}
+#mag,#res{position:absolute;left:136px;transform:translateX(-50%);color:#fff}#mag{top:49px;font:900 37px/1 var(--head)}#res{top:79px;font:800 16px/1 var(--head);color:#d5dedd}#mag:has(+#res:empty){top:53px}#mag.few{color:#ff6a4c}
+#kit{position:absolute;right:4px;top:0;height:20px;display:flex;align-items:center;gap:11px}#gun{width:50px;height:18px;overflow:visible}#gun path{display:none;fill:#fff;stroke:var(--edge);stroke-width:3;paint-order:stroke;stroke-linejoin:round}#hud:has([data-gun=pistol]) #gun .g-pistol,#hud:has([data-gun=smg]) #gun .g-smg,#hud:has([data-gun=shotgun]) #gun .g-shotgun,#hud:has([data-gun=magnum]) #gun .g-magnum,#hud:has([data-gun=drum]) #gun .g-drum,#hud:has([data-gun=flare]) #gun .g-flare{display:block}
+#heal,#bags{display:flex;align-items:center;gap:4px;font:900 18px/1 var(--head);color:#fff;-webkit-text-stroke:3px var(--edge);paint-order:stroke fill;stroke-linejoin:round}#heal>svg,#bags>svg{width:14px;height:14px;overflow:visible}#heal>svg path,#bags>svg path{fill:var(--teal);stroke:var(--edge);stroke-width:3;paint-order:stroke}#heal>svg{width:17px;height:17px}#heal>svg .dose{fill:none;stroke-width:1.3}#bags>svg path{fill:var(--red)}#heal.none{opacity:.45}#heal kbd{order:-1}#heal:not(.ask) kbd{display:none}#bags kbd{order:-1}.pad #bags kbd{display:none}
+#self kbd{font-size:11px;min-width:16px;height:16px;padding:0 4px;border-radius:3px}#self kbd.btn{font-size:18px}
+.skill .tri{stroke:var(--teal);stroke-width:2;stroke-linejoin:round}#implant .skill .tri{fill:rgba(8,20,26,.76)}.skill .ico{stroke:#fff;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}#implant .skill .rise{fill:rgba(95,224,211,.4)}.secs{font:900 19px/1 var(--head);text-anchor:middle;fill:#fff;stroke:var(--edge);stroke-width:2.5;paint-order:stroke}
+#implant .skill.none .tri{fill:rgba(8,20,26,.4);stroke:rgba(255,255,255,.34);stroke-width:1.5;stroke-dasharray:4 4}.skill.none .ico,.skill.none .rise,.skill.wait .ico{display:none}.skill.wait .tri{stroke:rgba(255,255,255,.4)}.skill.no{opacity:.5}
+.pad #hud:not(.quick) .skill.sel:not(.wait) .tri,#implant .skill.on .tri,#implant .skill.ready .tri{fill:var(--teal)}.pad #hud:not(.quick) .skill.sel:not(.wait) .ico,.skill.on .ico,.skill.ready .ico{stroke:var(--ink)}.pad #hud:not(.quick) .skill.sel.wait .tri{stroke:var(--teal)}#implant .skill.on .tri,#implant .skill.ready .tri{stroke:#fff}
+.skill{transform-box:fill-box;transform-origin:center}.skill.go{animation:back .5s}@keyframes back{30%{transform:scale(1.2)}}
+/* at rest a controller shows LB beside the selected skill. While LB is held, each skill shows the button that picks it */
+#caps kbd{position:absolute;transform:translate(-50%,-50%)}#caps .none,body:not(.pad) #castcap,.pad:not(.skilling) #hud:not(.quick) #caps [data-slot],.pad.skilling #castcap,.quick #castcap{display:none}
+
+/* top left: the objective in a few words, with the button that opens the whole mission while it is new. Short messages under it */
+#top{position:absolute;left:var(--l);top:var(--t);display:flex;align-items:center;font:800 20px/1.05 var(--head);opacity:.62;transition:opacity .6s}#top.in,body:not(.playing) #top{opacity:1}#top:has(#obj:empty){display:none}#top kbd{font-size:10.5px;height:16px;border-radius:3px;margin-left:10px}#top:not(.in) kbd{display:none}
+#top::before{content:"";width:12px;height:10px;margin-right:9px;background:var(--red);clip-path:polygon(0 0,100% 0,50% 100%)}
+#toast{position:absolute;left:var(--l);top:calc(var(--t) + 34px*var(--hud));font:800 18px/1 var(--head);opacity:0;transition:.25s}#toast.in{opacity:1}
+
+/* bottom left: what the player can do right now, then a hint */
+#foot{position:absolute;left:var(--l);bottom:var(--b);width:min(340px,38cqw,52cqw/var(--hud));display:flex;flex-direction:column;align-items:flex-start;gap:9px;text-wrap:balance}
+#hint{font-size:14px;line-height:1.45;opacity:.85;-webkit-text-stroke-width:2.5px}#hint kbd{font-size:10.5px;min-width:16px;height:16px;padding:0 4px;border-radius:3px}
+.readied #hint,#exec:not([hidden])~#hint{display:none}
+#exec,#cast{display:flex;align-items:center;gap:8px;font:900 23px/1 var(--head);white-space:nowrap}#hud:not(.readied) #cast{display:none}#cast b{color:var(--teal)}
+#prompt{position:fixed;left:max(24px,var(--sl));bottom:max(20px,var(--sb));z-index:4;display:flex;align-items:center;gap:8px;min-height:0;padding:0;background:none;font-size:17px}#prompt:hover{background:none}body:not(.playing) #prompt{display:none}body:has(#prompt:not([hidden])) #foot{bottom:calc(var(--b) + 34px*var(--hud))}
+
+/* top edge: Holt. The notches mark where the crew arrives */
+#boss{position:absolute;top:var(--t);left:50%;width:calc(min(380px,40cqw)/var(--hud));translate:-50%;text-align:center}#boss b{display:block;font:900 22px/1 var(--head);margin-top:6px}#boss{display:flex;flex-direction:column}#boss b{order:3}
+.life{position:relative;height:11px;margin-top:4px;background:rgba(8,20,26,.76);clip-path:polygon(0 0,100% 0,calc(100% - 11px) 100%,11px 100%)}.life i{position:absolute;inset:0;transform-origin:0 50%}#bosslag{background:#fff}#bosshp{background:var(--red)}
+.life::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(34% - 1.5px),#0a1c23 0 calc(34% + 1.5px),transparent 0 calc(68% - 1.5px),#0a1c23 0 calc(68% + 1.5px),transparent 0)}
+.doc .life::after,.doc .shield{display:none}.stun{display:none;order:2;height:4px;margin-top:3px;background:var(--dim);box-shadow:0 0 0 1.5px var(--edge);opacity:0;transition:opacity .3s}.doc .stun{display:block}.reels .stun{opacity:1}.stun i{display:block;height:100%;background:#ffd27a;transform-origin:0 50%}.open #bosshp{background:#ffd27a}
+.shield{height:3px;background:var(--dim);box-shadow:0 0 0 1.5px var(--edge);opacity:0;transition:opacity .3s}.shut .shield{opacity:1}.shield i{display:block;height:100%;background:#ffc2ab;transform-origin:0 50%}.shut #bosshp{background:#9c3d2a}.shut #bosslag{opacity:0}
+
+/* touch: thumbs own the bottom corners, so the same blocks go to the top ones. Buttons are outlines, and useless ones disappear */
+.touch #kit,.touch kbd{display:none!important}
+.touch #self{top:calc(var(--t)/.8);bottom:auto;right:calc((var(--r) + 52px)/.8);zoom:.8;width:122px;height:106px}.touch #implant{left:-76px;top:-27px;width:198px;height:134px}.touch #skills,.touch #caps{display:none}.touch #mag{left:60px;top:22px}.touch #res{left:60px;top:52px}.touch #mag:has(+#res:empty){top:26px}
+.touch #top{font-size:17px}.touch #toast{top:calc(var(--t) + 28px*var(--hud));font-size:16px}.touch #foot{top:calc(var(--t) + 52px*var(--hud))!important;bottom:auto!important;width:min(36cqw,46cqw/var(--hud))}.touch #hint{font-size:12.5px}
+.t{background:rgba(8,24,31,.16);border:1.5px solid rgba(255,255,255,.6);font-weight:700;color:#fff;text-shadow:0 0 3px var(--edge),0 1px 2px var(--edge);opacity:.8}.t.fire{background:rgba(232,71,43,.38);border-color:#fff}.t.on,.t.held,.t.act{background:rgba(232,71,43,.75);opacity:1}.t.wait{opacity:.35}
+.touch #pausebtn{background:none}.touch #pausebtn i{box-shadow:0 0 0 1.5px var(--edge)}
+.touch #prompt{background:rgba(8,24,31,.6);font-size:16px;left:32%;bottom:max(66px,calc(var(--sb) + 50px));translate:-50%;transform-origin:50% 100%;min-height:46px;padding:0 20px}
+
+/* the whole mission, on Tab or Select */
+body:not(.playing) #foot{visibility:hidden}
+#quest{width:min(480px,92cqw)}#qphase{color:#ffb59c;font-size:15px}#qnext{color:var(--teal);font-size:18px}#qtext{white-space:pre-line;font-weight:400}
+
+@container view (min-height:900px){#self{zoom:1.25}}@container view (max-height:480px){body:not(.touch) #self{zoom:.82}#quest{width:min(640px,86cqw)}#quest h2{font-size:28px}#qnext{font-size:16px}#qtext{font-size:14px;line-height:1.3}#hint{font-size:12.5px}#boss{width:calc(30cqw/var(--hud))}body:has(#boss:not([hidden])) #top{max-width:calc((35cqw - var(--l) - 8px)/var(--hud))}}
+@container view (max-aspect-ratio:1/1){#foot{width:min(86cqw,86cqw/var(--hud));bottom:calc(var(--b) + 146px*var(--hud))}body:has(#prompt:not([hidden])) #foot{bottom:calc(var(--b) + 180px*var(--hud))}#prompt{bottom:calc(max(20px,var(--sb)) + 146px*var(--hud))}#boss{width:calc(60cqw/var(--hud));top:calc(var(--t) + 62px*var(--hud))}.touch #boss{top:calc(var(--t) + 146px*var(--hud))}.touch #top{top:calc(var(--t) + 92px*var(--hud))}.touch #toast{top:calc(var(--t) + 120px*var(--hud))}.touch #foot{top:calc(var(--t) + 216px*var(--hud))!important;width:min(86cqw,86cqw/var(--hud))}.touch #prompt{left:50%;bottom:auto;top:calc(max(10px,var(--st)) + 216px*var(--hud))}.touch:has(#prompt:not([hidden])) #hint{display:none}}
+@media(prefers-reduced-motion:no-preference){.playing.low #red{animation:breathe 1.8s ease-in-out infinite}@keyframes breathe{50%{opacity:.3}}}
+#quest.long{width:min(780px,94cqw)}
+
+.t.tip{border-color:var(--teal);background:rgba(20,120,116,.55);opacity:1}
+.t{gap:1px;justify-items:center;font-size:12px}.t svg{width:22px;height:22px;overflow:visible;filter:drop-shadow(0 0 1.5px var(--edge))}.t.fire svg{width:36px;height:36px}.t path{fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}.t em{position:absolute;right:-2px;top:-4px;min-width:18px;border-radius:9px;background:var(--ink);font-size:12px;line-height:18px}
+.t.skl{border-color:var(--teal);background:rgba(8,60,62,.35);font-size:11px}.t.skl svg{width:19px;height:19px}.t.skl.act{background:rgba(20,150,142,.9)}.t.letgo{border-color:var(--red)}
+/* the ammo is a button too: a tap reloads. The gun beside it changes weapon */
+#tapreload{position:absolute;top:max(8px,var(--st));right:calc(max(24px,var(--sr)) + 50px);width:calc(104px*var(--hud));height:calc(92px*var(--hud))}
+#tapswap{position:absolute;top:max(16px,var(--st));right:calc(max(24px,var(--sr)) + 158px*var(--hud));width:72px;height:44px;border:1.5px solid rgba(255,255,255,.6);border-radius:22px;background:rgba(8,24,31,.3);display:grid;place-items:center}#tapswap.none{display:none}#tapswap.on{background:rgba(232,71,43,.75)}#tapswap svg{width:46px;overflow:visible}#tapswap path{display:none;fill:#fff}body:has([data-gun=pistol]) #tapswap .g-pistol,body:has([data-gun=smg]) #tapswap .g-smg,body:has([data-gun=shotgun]) #tapswap .g-shotgun,body:has([data-gun=magnum]) #tapswap .g-magnum,body:has([data-gun=drum]) #tapswap .g-drum,body:has([data-gun=flare]) #tapswap .g-flare{display:block}
+
+/* the opening of level 1: black bars that slide away when play begins, a few words, and the way to skip it */
+#intro{position:fixed;inset:0;z-index:3;overflow:hidden;pointer-events:none}#intro>i{position:absolute;left:0;right:0;height:9cqh;background:#04090c;transition:transform .7s ease-in-out;transform:translateY(-101%)}#intro>i+i{bottom:0;transform:translateY(101%)}#intro.in>i{transform:none;transition:none}#introblack{position:absolute;inset:0;background:#04090c}#introblack.off{opacity:0!important;transition:opacity .35s}
+#introwords,#title{position:absolute;left:max(6cqw,var(--sl));bottom:21cqh;margin:0;color:#fff;opacity:0;transition:opacity .45s;display:grid;gap:6px;-webkit-text-stroke:3.5px var(--edge);paint-order:stroke fill;stroke-linejoin:round}#introwords.in,#title.in{opacity:1}#introwords small,#title small{font:700 clamp(15px,2.6cqh,21px)/1 "Sofia Sans",sans-serif;color:#ffb59c}#introwords b,#title b{font:900 clamp(40px,10cqh,92px)/.86 var(--head)}
+#skip{position:absolute;right:max(24px,var(--sr));bottom:max(1.5cqh,var(--sb));min-height:0;height:6cqh;padding:0;display:flex;align-items:center;gap:8px;background:none;color:#fff;font-size:15px;opacity:0;transition:opacity .3s;pointer-events:none}#intro.in #skip{opacity:.8;pointer-events:auto}
+.touch:not(.pad) #skip{height:46px;padding:0 20px;background:rgba(10,34,41,.55);border:2px solid rgba(255,255,255,.65)}.touch:not(.pad) #skip kbd{display:none}
+
+/* the prologue: subtitles, the whole picture going dark, and the display before there is an implant */
+#say{position:fixed;z-index:5;left:50%;bottom:max(12cqh,var(--sb));transform:translateX(-50%);width:max-content;max-width:min(680px,70cqw);margin:0;text-align:center;font:600 clamp(16px,2.6cqh,21px)/1.35 "Sofia Sans",sans-serif;color:#fff;opacity:0;transition:opacity .18s;pointer-events:none;-webkit-text-stroke:3.5px var(--edge,#0f242b);paint-order:stroke fill;stroke-linejoin:round}#say.in{opacity:1}#sayer{color:#ffb59c;margin-right:.5em;font-weight:700}body:not(.playing):not(:has(#intro.in)) #say{opacity:0}
+#title{position:fixed;z-index:5;bottom:32cqh;pointer-events:none}body:not(.playing) #title{opacity:0}
+#fade{position:fixed;inset:0;z-index:3;pointer-events:none}
+#vitals{display:none}.plain #implant,.plain #caps,.plain #skills,.plain .t.skl,.plain #cast{display:none!important}.plain #vitals{display:block;position:absolute;right:4px;top:114px;width:124px;height:7px;background:rgba(8,20,26,.76);padding:2px}#vital{display:block;height:100%;background:#fff;transform-origin:100% 50%}.plain.low #vital{background:#ff5a3c}
+.choke #red{opacity:.55;background:radial-gradient(ellipse at center,transparent 35%,rgba(24,16,12,.92))}
+.carry #touch .t,.carry #tapswap{display:none!important} /* with someone on the shoulder there is only walking */
+.bare #kit,.bare #mag,.bare #res,.bare #cross,.bare #touch .t{visibility:hidden} /* in the hospital there is nothing to carry */
