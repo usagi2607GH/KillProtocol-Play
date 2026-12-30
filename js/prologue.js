@@ -92,7 +92,7 @@ export function makePrologue(api) {
   // ================ things done by holding the button ================
   function hold(id, words, busyWords, secs, at, act, done) { // at: [x, y, z, reach, x to face, z to face]
     const p = P.ch.pos, by = here(at[0], at[1], at[2], at[3]) && P.hp > 0 && ['run', 'cover'].includes(P.mode) && !P.carry; if (!by) { if (M.turning?.id === id) M.turning = null; return; }
-    const on = M.turning?.id === id, pct = Math.round((prog[id] || 0) / secs * 100); M.near = { t: on ? `${busyWords}, ${pct}%` : words, go: () => { if (P.hp > 0 && !M.turning) { api.resetMove(P); P.reload = 0; P.ready = null; M.turning = { id }; } } };
+    const on = M.turning?.id === id, pct = Math.round((prog[id] || 0) / secs * 100); M.near = { t: words, go: () => { if (P.hp > 0 && !M.turning) { api.resetMove(P); P.reload = 0; P.ready = null; M.turning = { id }; } } };
     if (!on) return; if (!held.use) { M.turning = null; return; }
     const was = prog[id] || 0, now = prog[id] = was + quiet; P.ch.vel.set(0, 0, 0); M.face = Math.atan2(p.x - at[4], p.z - at[5]); act(now / secs, was / secs); if (now >= secs) { M.turning = null; done(); }
   }

@@ -118,8 +118,8 @@ export function makeLastCall(api) {
   // id, where to stand, which way to face, the words, and what follows. It goes on for as long as the button is held, and keeps what was done
   function station(dt, id, x, y, z, yaw, words, doing, done, kind = id, r = 1.5) {
     const p = P.ch.pos, mine = M.turning?.i === id, by = Math.abs(p.y - y) < 1 && Math.hypot(p.x - x, p.z - z) < r, k = work[id] || 0; if (!by && !mine) return; const pct = Math.round(k * 100);
-    if (!mine) { if (!M.near) M.near = { t: pct ? `${words}, ${pct}% done` : words, go: () => { if (P.hp <= 0 || M.turning || !['run', 'cover'].includes(P.mode)) return; M.turning = { i: id, t: 0 }; P.crouch = false; } }; return; }
-    M.near = { t: `${doing}, ${pct}%`, go: () => {} }; const c = P.ch; if (!held.use || P.hp <= 0 || P.mode !== 'run' && P.mode !== 'cover') { M.stop(); return; }
+    if (!mine) { if (!M.near) M.near = { t: words, go: () => { if (P.hp <= 0 || M.turning || !['run', 'cover'].includes(P.mode)) return; M.turning = { i: id, t: 0 }; P.crouch = false; } }; return; }
+    M.near = { t: doing, go: () => {} }; const c = P.ch; if (!held.use || P.hp <= 0 || P.mode !== 'run' && P.mode !== 'cover') { M.stop(); return; }
     P.mode = 'run'; P.cover = null; const near = WORK[kind].step; tA.set(x - Math.sin(yaw) * near, y, z - Math.cos(yaw) * near).sub(p).setY(0); const far = tA.length(), pace = Math.min(2.6, 0.5 + far * 6), step = Math.min(far, dt * pace); c.vel.set(0, 0, 0); if (far > 1e-3) p.addScaledVector(tA, step / far);
     M.turning.t += dt; const w = c.work = { kind, yaw, k, there: M.turning.there, go: far > 0.03 ? tA.multiplyScalar(pace / far).clone() : null }; if (!w.there) { M.turning.there = far < 0.04 && facing(c) || M.turning.t > 1.6; return; } // walk up to it and turn to face it first
     const was = work[id] = k; work[id] = Math.min(1, k + dt / CALL.hold[kind]); if (Math.floor(was * 5) !== Math.floor(work[id] * 5)) { play('ratchet', 0.5); api.noise(p, 9); } if (work[id] >= 1) { M.stop(); done(); }
@@ -281,10 +281,10 @@ export function makeLastCall(api) {
   M.objective = () => {
     const p = P.ch.pos, a = ABOUT[M.phase] || '', o = (short, goal, next = short) => ({ short: M.film ? '' : short, goal, next, text: a });
     if (M.phase === 'street') return o('Infiltrate Vesper', 'Shut down Saint\'s operation');
-    if (M.phase === 'club') { const g = 'Shut down the operation', done = S.halo || !S.music; if (M.turning) return o('', g); return done ? o('Face Saint', g) : o('Sabotage the operation', g); }
+    if (M.phase === 'club') { const g = 'Shut down the operation', done = S.halo || !S.music; return done ? o('Face Saint', g) : o('Sabotage the operation', g); }
     if (M.phase === 'saint') return o('Defeat Saint', 'Defeat Saint');
     if (M.phase === 'riot') return liftT > 0 ? o('Survive', 'Escape the club') : liftT < 0 ? o('Get to the lift', 'Escape the club') : o('Find a way out', 'Escape the club');
-    if (M.phase === 'baths') { const n = +S.boiler + +S.den, c = S.freed.filter(Boolean).length, g = c ? `Escape${c ? ` (${c} captives freed)` : ''}` : 'Escape the baths'; return M.turning ? o('', g) : n > 1 ? o('Reach the drain', g) : o('Restore power', g); }
+    if (M.phase === 'baths') { const n = +S.boiler + +S.den, c = S.freed.filter(Boolean).length, g = c ? `Escape${c ? ` (${c} captives freed)` : ''}` : 'Escape the baths'; return n > 1 ? o('Reach the drain', g) : o('Restore power', g); }
     if (M.phase === 'seraph') return o('Free Seraphine', 'Free Seraphine'); if (M.phase === 'drain') return o('Escape', 'Escape'); return o('', '');
   };
   const all = t => [t, t, t];
