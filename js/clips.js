@@ -5,13 +5,16 @@ import { AT, SIZE, plant } from './rig.js';
 const FEET = { fL: SIZE, fR: SIZE + 6 }, WIDE = SIZE + 12;
 const slot = g => FEET[g] ?? AT[g];
 // One curve per channel. Tangents are flat at peaks and holds, so a pose is reached and held without overshooting.
-export function clip(keys, { loop = false } = {}) {
+export function clip(keys, { loop = false, through = null } = {}) {
   const tr = Array.from({ length: WIDE }, () => null);
   for (const { t, ...g } of keys) for (const name in g) { const o = slot(name); if (o === undefined) throw new Error('unknown joint ' + name); [].concat(g[name]).forEach((v, i) => { if (v !== null) (tr[o + i] ||= []).push([t, v]); }); }
-  return { feet: [!!tr[FEET.fL], !!tr[FEET.fR]], tr: tr.map(k => {
+  // At the key times listed in `through`, a channel keeps its velocity through an extreme instead of stopping dead, so a blow carries through contact.
+  // The hip offset, the whole-body turn and the foot plants are excluded, so nothing overshoots into the floor.
+  const carries = i => (i >= AT.pel && i < AT.body) || (i >= AT.cu && i < AT.cu + 2);
+  return { feet: [!!tr[FEET.fL], !!tr[FEET.fR]], tr: tr.map((k, ch) => {
     if (!k) return null; k.sort((a, b) => a[0] - b[0]); const n = k.length; if (loop && k[n - 1][0] < 1) k.push([1, k[0][1]]); const m = k.length;
     const slope = i => (k[i + 1][1] - k[i][1]) / Math.max(1e-6, k[i + 1][0] - k[i][0]);
-    const tan = k.map((_, i) => { let a, b; if (i > 0) a = slope(i - 1); else if (loop && m > 1) a = slope(m - 2); if (i < m - 1) b = slope(i); else if (loop && m > 1) b = slope(0); if (a === undefined || b === undefined || a * b <= 0) return 0; const q = 3 * Math.min(Math.abs(a), Math.abs(b)); return Math.sign(a) * Math.min(q, Math.abs(a + b) / 2); });
+    const tan = k.map((_, i) => { let a, b; if (i > 0) a = slope(i - 1); else if (loop && m > 1) a = slope(m - 2); if (i < m - 1) b = slope(i); else if (loop && m > 1) b = slope(0); if (a === undefined || b === undefined) return 0; if (a * b <= 0) return through && through.includes(k[i][0]) && carries(ch) ? (a + b) / 2 : 0; const q = 3 * Math.min(Math.abs(a), Math.abs(b)); return Math.sign(a) * Math.min(q, Math.abs(a + b) / 2); });
     return { k, tan }; }) };
 }
 const foot = new Float32Array(12);
@@ -168,14 +171,14 @@ export const STRIKES = [
     { t: 0.2, hip: [0.01, -0.14, -0.06], pel: [6, 0, 18], sp: [10, 0, 12], ch: [10, 0, 18], nk: [-4, 0, -18], hd: [-10, 0, -22], aL: [18, 26, 26, 128], aR: guardR, cL: [0, -10] },
     { t: 0.42, hip: [-0.02, -0.17, 0.14], pel: [14, 0, -26], sp: [12, 0, -16], ch: [8, -4, -26], nk: [-6, 0, 26], hd: [-12, 4, 30], aL: [96, 20, 34, 6], aR: [18, 28, 36, 124], wL: [58, 0, 0], cL: [6, 16], fL: [-0.12, 0.36, 0, 0, -4, 8], fR: [0.15, -0.36, 0, 42, 24, 12] },
     { t: 0.6, hip: [-0.02, -0.165, 0.13], pel: [14, 0, -24], sp: [12, 0, -14], ch: [8, -4, -22], nk: [-6, 0, 24], hd: [-12, 4, 26], aL: [90, 20, 34, 16], aR: [22, 26, 36, 122], wL: [54, 0, 0], cL: [5, 13] },
-    { t: 1, hip: [0, -0.1, 0.02], pel: [8, 0, -8], sp: [8, 0, -4], ch: [8, 0, -8], nk: [-4, 0, 8], hd: [-8, 0, 8], aL: [50, 14, 38, 104], aR: [42, 14, 40, 112], wL: [10, 0, 0], cL: [0, 0], fL: [-0.13, 0.2, 0, 0, 4, 10], fR: [0.16, -0.2, 0, 18, 28, 18] }]),
+    { t: 1, hip: [0, -0.1, 0.02], pel: [8, 0, -8], sp: [8, 0, -4], ch: [8, 0, -8], nk: [-4, 0, 8], hd: [-8, 0, 8], aL: [50, 14, 38, 104], aR: [42, 14, 40, 112], wL: [10, 0, 0], cL: [0, 0], fL: [-0.13, 0.2, 0, 0, 4, 10], fR: [0.16, -0.2, 0, 18, 28, 18] }], { through: [0.42] }),
   // elbow: right elbow whips across at head height as the hips turn through
   clip([
     { t: 0, hip: [0, -0.1, 0], pel: [8, 0, -8], sp: [8, 0, -4], ch: [8, 0, -8], nk: [-4, 0, 6], hd: [-8, 0, 8], aL: guardL, aR: guardR, cR: [0, 0], fL: [-0.13, 0.2, 0, 0, 4, 10], fR: [0.16, -0.18, 0, 18, 28, 18], cu: [1, 0.9] },
     { t: 0.2, hip: [0.02, -0.15, -0.05], pel: [6, 0, -24], sp: [8, 4, -14], ch: [6, 4, -20], nk: [-4, 0, 20], hd: [-8, 0, 24], aL: [70, 6, 34, 86], aR: [6, 74, 40, 128], cR: [4, -10] },
     { t: 0.42, hip: [0.0, -0.13, 0.15], pel: [10, 0, 30], sp: [8, -6, 20], ch: [6, -6, 30], nk: [-6, 4, -26], hd: [-10, 4, -30], aL: [16, 30, 40, 126], aR: [98, 66, 50, 138], cR: [10, 14], fL: [-0.14, 0.24, 0, 0, 16, 14], fR: [0.13, 0.06, 0, 40, 2, 8] },
     { t: 0.62, hip: [-0.01, -0.14, 0.15], pel: [12, 0, 40], sp: [10, -6, 24], ch: [8, -6, 36], nk: [-6, 4, -32], hd: [-10, 4, -36], aL: [12, 32, 40, 122], aR: [92, 44, 56, 136], cR: [8, 12] },
-    { t: 1, hip: [0, -0.1, 0.02], pel: [8, 0, 8], sp: [8, 0, 4], ch: [8, 0, 6], nk: [-4, 0, -6], hd: [-8, 0, -8], aL: [44, 14, 40, 112], aR: [44, 14, 42, 116], cR: [0, 0], fL: [-0.14, 0.12, 0, 0, 10, 12], fR: [0.15, 0.0, 0, 20, 14, 14] }]),
+    { t: 1, hip: [0, -0.1, 0.02], pel: [8, 0, 8], sp: [8, 0, 4], ch: [8, 0, 6], nk: [-4, 0, -6], hd: [-8, 0, -8], aL: [44, 14, 40, 112], aR: [44, 14, 42, 116], cR: [0, 0], fL: [-0.14, 0.12, 0, 0, 10, 12], fR: [0.15, 0.0, 0, 20, 14, 14] }], { through: [0.42] }),
   // kick: right knee up, then a thrust through the heel with the body leaning away
   clip([
     { t: 0, hip: [0, -0.1, 0], pel: [8, 0, 6], sp: [8, 0, 2], ch: [8, 0, 4], nk: [-4, 0, -4], hd: [-8, 0, -6], aL: guardL, aR: guardR, fL: [-0.1, 0.1, 0, 0, 16, 12], lR: [10, 6, -6, 40, 4, 0, 0], cu: [1, 0.9] },
