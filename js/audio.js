@@ -11,7 +11,9 @@ loadClips(); decoded('menu-all');
 // Takes are drawn a few at a time while the menu is up, so nothing hitches in a fight.
 const takes = {}, last = {}, todo = Object.keys(SFX).flatMap(k => Array.from({ length: SFX[k][1] }, (_, i) => [k, i]));
 const draw = (k, i) => (takes[k] ||= [])[i] ||= take(k, i);
-(function ahead() { const t = performance.now(); while (todo.length && performance.now() - t < 5) draw(...todo.shift()); if (todo.length) setTimeout(ahead, 12); })();
+(function ahead() { const t = performance.now();
+  for (const k in clips) { if (takes[k]) delete takes[k]; for (let i = todo.length - 1; i >= 0; i--) if (todo[i][0] === k) todo.splice(i, 1); } // recordings arrived: drop the synthesised stand-ins, sample() never uses them once clips[k] exists
+  while (todo.length && performance.now() - t < 5) draw(...todo.shift()); if (todo.length) setTimeout(ahead, 12); })();
 
 export function startAudio() {
   if (ac) { ac.resume?.(); return; }
@@ -58,11 +60,11 @@ const DUCK = { pistol: 0.45, smg: 0.5, shotgun: 0.25, boom: 0.15, punch: 0.45, e
 function sample(k, vol, { rate = 1, pan = 0, wait = 0, far = false } = {}) {
   const clip = clips[k], count = clip ? clip.at.length : SFX[k][1]; let i = Math.floor(Math.random() * count); if (i === last[k]) i = (i + 1) % count; last[k] = i; // never the same take twice running
   let b = clip?.b || draw(k, i), from = 0, len = 9, g0 = 1; if (clip) [from, len, g0] = clip.at[i]; else if (!(b instanceof AudioBuffer)) { const a = ac.createBuffer(1, b.length, SR); a.copyToChannel(b, 0); b = takes[k][i] = a; }
-  const t = ac.currentTime + wait / slow, s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; s.playbackRate.value = rate * slow * (0.97 + Math.random() * 0.06); g.gain.value = g0 * vol * (0.92 + Math.random() * 0.16);
-  let end = s; if (far) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900 + 9000 * vol * vol; end.connect(f); end = f; } // distance takes the crack off a shot first
-  end.connect(g); end = g; if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-0.8, Math.min(0.8, pan)); end.connect(p); end = p; }
-  end.connect(far ? lp : near); if (WET[k]) { const w = ac.createGain(); w.gain.value = WET[k] * (far ? 0.6 : 0.35); end.connect(w); w.connect(room); }
-  s.start(t, from, len); const out = g;
+  const t = ac.currentTime + wait / slow, s = ac.createBufferSource(), g = ac.createGain(), chain = [s, g]; s.buffer = b; s.playbackRate.value = rate * slow * (0.97 + Math.random() * 0.06); g.gain.value = g0 * vol * (0.92 + Math.random() * 0.16);
+  let end = s; if (far) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900 + 9000 * vol * vol; end.connect(f); chain.push(f); end = f; } // distance takes the crack off a shot first
+  end.connect(g); end = g; if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = Math.max(-0.8, Math.min(0.8, pan)); end.connect(p); chain.push(p); end = p; }
+  end.connect(far ? lp : near); if (WET[k]) { const w = ac.createGain(); w.gain.value = WET[k] * (far ? 0.6 : 0.35); end.connect(w); chain.push(w); w.connect(room); }
+  s.start(t, from, len); s.onended = () => { for (const n of chain) { try { n.disconnect(); } catch {} } }; const out = g;
   if (DUCK[k] && !far) { const m = music.gain; m.cancelScheduledValues(t); m.setTargetAtTime(MUSIC * DUCK[k], t, 0.008); m.setTargetAtTime(MUSIC, t + 0.09, 0.16); }
   return out;
 }
@@ -123,7 +125,7 @@ function fireBed() { // a low roar, with crackles that never repeat quite the sa
 const stung = {};
 export function sting(n, rest = 0, vol = 1) {
   const c = clips['m-' + n]; if (!ac || muted || !c || ac.currentTime - (stung[n] ?? -99) < rest) return; stung[n] = ac.currentTime;
-  const [from, len, g0] = c.at[0], s = ac.createBufferSource(), g = ac.createGain(); s.buffer = c.b; g.gain.value = g0 * vol; s.connect(g); g.connect(lp); s.start(0, from, len);
+  const [from, len, g0] = c.at[0], s = ac.createBufferSource(), g = ac.createGain(); s.buffer = c.b; g.gain.value = g0 * vol; s.connect(g); g.connect(lp); s.start(0, from, len); s.onended = () => { try { s.disconnect(); g.disconnect(); } catch {} };
 }
 let beat = 0;
 // Call every frame with the time since the last one, the speed of the world, and Cass's health from 0 to 1 while she plays.
