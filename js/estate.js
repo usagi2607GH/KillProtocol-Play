@@ -14,7 +14,8 @@ export const rain = null; // dusk starts dry; storm.js activates heavy monsoon r
 export const shut = ['consFront', 'consBack', 'consTop', 'lab', 'viaduct', 'helipad'];
 export const rooms = [{ id: 'estate', z0: 35, z1: -105, x: X, enemies: [] }];
 export const cp = [{ room: 0, x: 0, z: 30.6, y: 0, yaw: 0, stay: true }];
-export const world = { layers: F, over: -0.05, ground: () => 0, grid: [-30, -106, 120, 292] };
+// Floor plates provide the walkable ground; everywhere else is a fall into the void.
+export const world = { layers: F, over: -0.05, ground: () => -60, grid: [-30, -106, 120, 292] };
 export const site = { x0: -28, z0: -105, w: 224, d: 300, n: 4, range: [-27, 27, -104, -31.5] };
 export const bounds = { x: [-25.2, 25.2], z: [-103.2, 33.2] };
 

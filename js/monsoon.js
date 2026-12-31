@@ -19,6 +19,7 @@ const V = THREE.Vector3, PI = Math.PI, rand = (a, b) => a + Math.random() * (b -
 export const MONSOON = {
   foliageBlend: 0.45, // crouch in ferns -> cuts guard sightline to 45%
   uvDur: 14,          // seconds a Conservatory UV floodlight stays active
+  fall: 25,
   hold: { uv: 0.8, dossier: 1.4, cure: 1.2, assistant: 1.4, extract: 1.2 },
 };
 
@@ -98,7 +99,7 @@ export function makeMonsoon(api) {
   const canopy = M.canopy = makeCanopy(api, M, { mercs });
   const vance = M.vance = makeVance(api, M, { storm });
 
-  let S, radio = [], told = {}, work = {}, movie = null, pell = null, assistant = null, uvLights = [], lastFight = -9;
+  let S, radio = [], told = {}, work = {}, movie = null, pell = null, assistant = null, uvLights = [], lastFight = -9, safe, safeT = 0;
   const talk = (...lines) => { for (const [d, who, text, t] of lines) radio.push([d, who, text, t]); };
   const once = (k, ...lines) => { if (told[k]) return false; told[k] = true; talk(...lines); return true; };
 
@@ -187,6 +188,7 @@ export function makeMonsoon(api) {
     told = { ...(m.told || {}) };
     radio.length = 0; work = {}; movie = M.film = M.turning = M.view = null; M.near = null;
     M.hot = false; M.edge = 0; M.clock = 0; M.blend = 1; lastFight = -9;
+    safe = P.ch.pos.clone(); safeT = 0;
     hushed(); title(); fade(0);
 
     mercs.clear(); canopy.clear(); vance.clear(); storm.clear(); clearUVSwitches();
@@ -488,6 +490,24 @@ export function makeMonsoon(api) {
     },
   };
 
+  // ---- Fall recovery: return to the last safe floor instead of falling out of the level ----
+  function fallStep(dt, p) {
+    if (P.mode === 'run' && P.hp > 0 && (safeT += dt) > 0.25) {
+      safeT = 0;
+      const g = groundAt(p.x, p.z, p.y, 0);
+      if (Math.abs(g - p.y) < 0.1) safe = p.clone();
+    }
+    if (p.y > -9 || P.hp <= 0 || movie) return;
+    P.god ? 0 : P.hp = Math.max(1, P.hp - MONSOON.fall);
+    play('hurt');
+    if (safe) p.copy(safe); else p.set(0, 0.1, 30.6);
+    api.resetMove(P);
+    P.ch.vel.set(0, 0, 0);
+    P.inv = 1;
+    G.shake = 0.4;
+    toast('You fell');
+  }
+
   // ---- Per-frame step ----
   M.step = (dt, rdt) => {
     const p = P.ch.pos;
@@ -507,6 +527,8 @@ export function makeMonsoon(api) {
       if (assistant) assistant.animate(dt);
       return;
     }
+
+    fallStep(rdt, p);
 
     // Radio subtitle queue
     if (radio.length && !movie) {
