@@ -25,7 +25,7 @@ import { startAudio, setMuted, setSlow, play, reloadSound, tickMusic, ambient, s
 import { initInput, clearInput, keys, look, mouse, held, pressed, moveAxis, lock, touch, touchDevice, press, stick, holdUse, onDevice, pointer } from './input.js';
 import { onView, view, checkView, goWide } from './view.js';
 import { makeLock } from './lockon.js';
-import { pollPad, padOn, padSkills, rumble, relabel } from './pad.js';
+import { pollPad, padOn, padSkills, padPick, rumble, relabel } from './pad.js';
 import { NAMES } from './glyph.js';
 import { $, show, hitMark, hurtFrom, toast, hud, sayStep, hushed, fade } from './ui.js';
 import { PERKS, STATIONS } from './perks.js';
@@ -40,7 +40,8 @@ export const TUNE = {
   shoveNear: 2.8, shoveAfter: 1.5, shoveTell: 0.55, shoveReach: 3.4, shoveDmg: 18, shoveRest: 4, // Holt throws you off if you stay close
   bulletStagger: 62, bulletBrace: 1.7, // damage in quick succession that knocks a grunt off their feet for a moment, and how long before it can happen again
   killStop: 0.055, headStop: 0.085, throwBody: 1.45, // the beat of frozen time on a gun kill, and how hard bodies are thrown
-  slowWorld: 0.26, slowPlayer: 0.56, diveWorld: 0.3, enemySpread: 0.04, enemyBullet: 34, attackers: 3, heal: 45,
+  slowWorld: 0.26, slowPlayer: 0.56, diveWorld: 0.3, pickWorld: 0.04, // pickWorld: LB held to pick a skill nearly stops the world
+  enemySpread: 0.04, enemyBullet: 34, attackers: 3, heal: 45,
 };
 const GUN = {
   pistol: { dmg: 44, rate: 0.26, mag: 12, spread: 0.003, reload: 1.25, kick: 0.007, rec: 0.036, punch: 1.6, shake: 0.09, flash: 1.9, n: 1, max: Infinity },
@@ -735,7 +736,8 @@ export function step(rdt) {
   if (G.state !== 'play') return; if (after) { const f = after; after = null; f(); return; }
   if (thumbs()) lockOn.step(rdt); actions(); if (G.state !== 'play') return; if (thumbs()) spareTime(rdt); G.time += rdt; G.clock += rdt;
   if (G.stop > 0) { G.stop -= rdt; } // hit stop: a beat of near-frozen time when a blow lands
-  let want = 1; if (P.slow) want = TUNE.slowWorld; if (P.mode === 'air' && P.diveSlow) want = Math.min(want, TUNE.diveWorld); if (G.killcam) { want = 0.2; G.killcam.t -= rdt; if (G.killcam.t <= 0) G.killcam = null; } if (P.chain) want = 0.03; if (P.hp <= 0) want = 0.3;
+  let want = 1; if (P.slow) want = TUNE.slowWorld; if (padPick && !P.plain && !M?.film) want = Math.min(want, TUNE.pickWorld); // holding LB to pick a skill: the world holds its breath until one is chosen
+  if (P.mode === 'air' && P.diveSlow) want = Math.min(want, TUNE.diveWorld); if (G.killcam) { want = 0.2; G.killcam.t -= rdt; if (G.killcam.t <= 0) G.killcam = null; } if (P.chain) want = 0.03; if (P.hp <= 0) want = 0.3;
   const was = G.ts < 0.6; G.ts += (want - G.ts) * (1 - Math.exp(-rdt * 13)); if (Math.abs(G.ts - want) < 0.01) G.ts = want; if (was !== G.ts < 0.6) setSlow(G.ts);
   const hs = G.stop > 0 ? 0.03 : 1, wdt = rdt * G.ts * hs; camera(rdt); playerStep(rdt * hs, wdt); tactics(wdt); attackBusy = 0; for (const o of foes) if (!o.dead && (o.burst > 0 || o.tell > 0)) attackBusy++; foeHash.clear(); for (const o of foes) if (!o.dead) foeHash.add(o, o.ch.pos.x, o.ch.pos.y, o.ch.pos.z); for (const f of foes) foeStep(f, wdt); bulletStep(wdt); uv.step(wdt); G.horde ? hordeFlow(wdt) : flow(wdt, rdt); if (G.state !== 'play') return; updateLevel(wdt, G.clock); updateFx(wdt, rdt, bullets, cam.position, G.ts < 0.6);
   if (P.hp <= 0 && (P.dead -= rdt) <= 0) { G.state = 'dead'; document.exitPointerLock?.(); $('dtext').textContent = G.horde ? hordeResult() : ''; cardAt = performance.now(); show('dead', true); $('retry').focus(); }
