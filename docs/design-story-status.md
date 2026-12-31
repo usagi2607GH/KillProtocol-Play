@@ -12,8 +12,9 @@ Ivaan Hawke is a veteran operative who was injured on his last mission and rebui
 | Training: The List (built) | Five simulation environments | One new skill or rule in each | Sorel (simulation) |
 | 1. Before Sunrise (built) | Lindqvist's tower | Sunlight weakens anomalies | Lindqvist |
 | 2. Last Call (built) | Vesper, a nightclub, and the city baths under it | The changed get back up, and black light burns them | Saint, then Seraphine |
+| 3. Monsoon (planned) | Villa Solis, a jungle mansion and glass conservatory | Foliage stealth; monsoon thunder masks shots, lightning exposes camo, water conducts Pulse | Subject 0 ("The Canopy"), then Director Mateo Vance |
 
-The story is incomplete. Only the prologue, Mission 1 and Mission 2 are written.
+The story is incomplete. Only the prologue and Missions 1 through 3 are written.
 
 ## What the game fixes
 
@@ -37,11 +38,12 @@ The story is incomplete. Only the prologue, Mission 1 and Mission 2 are written.
 | Who is Holt? | A mercenary who appears only in horde mode, which is a standalone training simulation |
 | Who is Saint? | Owner of the club Vesper, who distributes the drug through his nightclub |
 | Who is Seraphine? | The club's singer. Changed by the drug on purpose, and she kept her mind |
+| Who is Director Mateo Vance? | Owner of Villa Solis and the Company's private financier, overseeing Halo's botanical source |
 | Is the prologue real? | No — it is a training simulation. But it mirrors Ivaan's real last mission |
 
 ## What is still open
 
-- **Mission 3 and beyond.** The story is not written past Mission 2.
+- **Mission 4 and beyond.** The story is written through Mission 3 (`design-level-3.md`).
 - **How the story is told.** Wren's radio voice and short films are the proposal. It depends on the budget for scenes and voices.
 - **Final names.** Hawke, Wren, Pell and others are placeholders.
 - **The drug's name.** Currently called Halo in the code. May need a new name.

@@ -33,7 +33,7 @@ export function hurtFrom(angle) {
 }
 const restart = e => { e.classList.remove('go'); void e.getBoundingClientRect(); e.classList.add('go'); };
 
-const magMax = { pistol: 12, smg: 30, shotgun: 6, magnum: 6, drum: 60, flare: 1 };
+const magMax = { pistol: 12, smg: 30, shotgun: 6, magnum: 6, drum: 60, flare: 1, dmr: 8 };
 
 // ---- the implant: one triangle, like the one on Ivaan's back --------------------------------
 // The frame is health in twelve marks, filling from the tip up the left side and round. The thin line inside is charge and the number is ammo.

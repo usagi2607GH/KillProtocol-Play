@@ -52,8 +52,8 @@ function tone(t, dur, a, b, vol, type = 'sine', dest = lp) {
   o.connect(g); g.connect(dest); o.start(t); o.stop(t + dur / slow + 0.02);
 }
 
-const GUNS = { pistol: ['brass', 0.42], smg: ['brass', 0.4], silenced: ['brass', 0.42], shotgun: ['hull', 0.5], magnum: ['brass', 0.6], drum: ['brass', 0.4] };
-export const STANDIN = { magnum: 'shotgun', drum: 'smg', flare: 'silenced', marksman: 'pistol' }; // what plays while a newer sound has no recording // what each gun throws out, and when it reaches the floor
+const GUNS = { pistol: ['brass', 0.42], smg: ['brass', 0.4], silenced: ['brass', 0.42], shotgun: ['hull', 0.5], magnum: ['brass', 0.6], drum: ['brass', 0.4], dmr: ['brass', 0.45] };
+export const STANDIN = { magnum: 'shotgun', drum: 'smg', flare: 'silenced', marksman: 'pistol', dmr: 'silenced' }; // what plays while a newer sound has no recording // what each gun throws out, and when it reaches the floor
 const WET = { pistol: 0.3, smg: 0.2, shotgun: 0.42, boom: 0.5, glass: 0.3, silenced: 0.3, clang: 0.35, shutter: 0.4, slam2: 0.5, crash: 0.3, growl: 0.4, shriek: 0.5, plink: 0.5, creak: 0.4, scream: 0.5, powerdown: 0.4, ratchet: 0.25, chain: 0.4, thud: 0.4, alarm: 0.3, brass: 0.3, punch: 0.1, elbow: 0.1, kick: 0.16, slash: 0.18, stab: 0.12, block: 0.25, slam: 0.14, pump: 0.14, magdrop: 0.2, land: 0.12 };
 Object.assign(WET, { door: 0.35, foedie: 0.35, gasp: 0.2, beep: 0.25, thunder: 0.3 });
 const DUCK = { pistol: 0.45, smg: 0.5, shotgun: 0.25, boom: 0.15, punch: 0.45, elbow: 0.45, kick: 0.3, slash: 0.25, stab: 0.2, kill: 0.4, shutter: 0.4, slam2: 0.3, crash: 0.4, growl: 0.5, shriek: 0.4, scream: 0.4, powerdown: 0.2, chain: 0.4 }; Object.assign(WET, MORE.WET); Object.assign(DUCK, MORE.DUCK); // how far the music steps back

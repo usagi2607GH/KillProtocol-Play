@@ -32,6 +32,7 @@ These five rules never change, so the player can rely on them.
 | **Dr. Lindqvist** | The chemist behind the drug. The first anomaly | To distribute his creation and watch what it becomes |
 | **Saint** | A distributor who sells the drug through his nightclub | To stay the most important person in the room |
 | **Seraphine** | The voice of the club, changed by the drug and still herself | To stop being hungry |
+| **Director Mateo Vance** | The Company's private financier and owner of Villa Solis | To keep the drug's botanical source intact and retire Ivaan |
 | **Holt** | A mercenary who works anomaly-related contracts. Appears in horde mode only | Money, then survival |
 
 **Why Lindqvist doesn't just kill Ivaan:** the changed lose themselves, and he is lonely among them. Ivaan is the only one who still thinks clearly. Lindqvist believes the implant is the next step in his drug's evolution, and he wants it.
@@ -52,7 +53,7 @@ Ivaan Hawke was the operative who went back for people. The Company turned that 
 
 **What Ivaan wants:** to be free. **What Ivaan needs:** to be someone who goes back.
 
-**When the player learns it:** Wren hints at it during training. The prologue reveals the rescue. Mission 2 reveals what the Company is really afraid of.
+**When the player learns it:** Wren hints at it during training. The prologue reveals the rescue. Mission 2 reveals what the Company is really afraid of. Mission 3 reveals what the Company really built.
 
 ## The structure
 
@@ -64,8 +65,9 @@ The game is built as a series of chapters. The prologue is entirely training —
 | Training: The List (built) | Five simulation environments | Learn the implant's abilities | One new skill or rule in each | Sorel (simulation) |
 | 1. Before Sunrise (built) | Lindqvist's tower | Eliminate Lindqvist, recover research | Sunlight weakens anomalies | Lindqvist |
 | 2. Last Call (built) | Vesper, a nightclub, and the old city baths under it | Shut down the drug distribution | The changed get back up, and black light burns them | Saint, then Seraphine |
+| 3. Monsoon (planned) | Villa Solis, a jungle mansion and glass conservatory | Find Dr. Pell and secure the cure | Foliage stealth; monsoon thunder masks shots, lightning exposes camo, water conducts Pulse | Subject 0 ("The Canopy"), then Director Mateo Vance |
 
-The story is incomplete. Only the prologue, Mission 1 and Mission 2 are written. What comes after is not yet decided.
+The story is incomplete. Only the prologue and Missions 1 through 3 are written. What comes after Mission 3 is not yet decided.
 
 ### Prologue: The Fire (training simulation)
 
@@ -114,6 +116,16 @@ The freight lift goes down to the old city baths, where the changed are nesting.
 - **Bosses:** Saint, who fights to the beat and takes the drug when he is losing. Then Seraphine, who cannot stand light.
 - **Ivaan learns:** Pell is at the city hospital, working on a cure. And the Company already knows.
 
+### Mission 3: Monsoon (planned)
+
+At the city hospital, Pell's ward is already empty. His hidden beacon leads south to **Villa Solis**, a secluded jungle mansion and glass conservatory owned by **Director Mateo Vance**, where Halo's nocturnal botanical source is cultivated.
+
+Ivaan infiltrates the sun-dappled grounds and reaches Pell in the cenote sub-lab beneath the conservatory. Vance triggers a lockdown just as a tropical monsoon hits, flooding the courtyard and unleashing jungle-adapted anomalies into a three-way fight with Vance's mercenaries.
+
+- **In play:** foliage stealth by dusk, then a storm-lashed escape where thunder masks gunfire, lightning strips anomaly camouflage, and flooded puddles conduct Pulse. First campaign Implant Station (perk choice) and Suppressed DMR.
+- **Bosses:** Subject 0 ("The Canopy"), a camouflaged apex anomaly in the glass conservatory. Then Director Mateo Vance, a Company rival with a prototype combat harness on the cliffside helipad.
+- **Ivaan learns:** the Company never wanted a cure — they ordered Pell to build a remote kill-switch for both the anomalies and every implant operative, including Ivaan.
+
 ### Horde mode
 
 Horde mode is a standalone game mode, not connected to the story. It can be seen as a virtual training mission — the Company's simulation environment for testing combat readiness. Holt, a mercenary who appears only in horde mode, serves as the mode's host.
@@ -128,12 +140,13 @@ The implant gives Ivaan skills, and each mission pushes him further from the per
 | Training | Overclock and Killchain | The illusion that he has a choice |
 | 1 | Pulse, which breaks enemy shields | Food has no taste. Dark veins appear around the implant. |
 | 2 | Echo, which fools the changed | Ivaan stops sleeping. |
+| 3 | First Implant Station perk + Suppressed DMR | Any remaining trust in the Company. |
 
 Each mission the Company adjusts the implant, and the player picks one of three perks. If Ivaan dies in play, the Company restores him from the last checkpoint — they have done it before.
 
 ## What is still open
 
-- **Mission 3 and beyond.** The story is not written past Mission 2. Pell at the hospital, the cure, and the Company's real agenda are all threads that could go anywhere.
+- **Mission 4 and beyond.** The story is written through Mission 3 (`design-level-3.md`). What happens after Ivaan learns about the kill-switch and escapes Villa Solis is not yet decided.
 - **How the story is told.** Wren's radio voice and short films are the current approach. It depends on the budget for scenes and voices.
 - **Final names.** Hawke, Wren, Pell and others may still change.
 - **The drug's name.** Currently called Halo in the code. May need a new name.

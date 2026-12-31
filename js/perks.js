@@ -8,6 +8,6 @@ export const PERKS = {
   drive: ['Overdrive', 'While time is slowed, your shots deal 35% more.'],
 };
 export const STATIONS = [
-  { perks: ['fall', 'read', 'scar'], skill: 'chain', skillText: 'New skill: Killchain. Ready it and up to three enemies near the crosshair are marked. Cast it and time stops while you shoot each one.' },
+  { perks: ['fall', 'read', 'scar'], skill: 'pulse', skillText: 'Implant calibrated: Pulse (3) shocks enemies, shorts shields, and conducts through flooded puddles. Echo (4) deploys a decoy that draws mercenaries and anomalies.' },
   { perks: ['hands', 'debt', 'drive'], skill: 'pulse', skillText: 'New skill: Pulse. Ready it, aim at the ground, and cast a shock that stuns everyone in the circle and shorts out shields.' },
 ];
