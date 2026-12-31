@@ -237,15 +237,7 @@ export function makeMonsoon(api) {
     vance.onPhase = p => { if (p > 1 && M.phase === 'helipad') { save(7); toast('Checkpoint saved'); } };
     refreshGrid();
 
-    if (M.phase === 'ravine' && !told.intro) {
-      told.intro = true;
-      title('VILLA SOLIS · JUNGLE PERIMETER', 'MISSION 3: MONSOON', 4.8);
-      talk(
-        [0.8, 'Wren', 'Pell\'s hospital ward was empty. His beacon led us here — Villa Solis.', 4.2],
-        [0.4, 'Wren', 'Director Vance owns the estate. Halo is refined from a nocturnal orchid grown in that conservatory.', 4.8],
-        [0.4, 'Wren', 'Use the ferns for cover. Get down to the cenote lab and find Pell.', 4.0],
-      );
-    }
+    if (n > 0 || M.phase !== 'ravine') told.begin = true;
   };
 
   function spawnEscapeEntities(deadSet = new Set()) {
@@ -284,30 +276,75 @@ export function makeMonsoon(api) {
     }
   }
 
-  // ---- Simple in-engine cutscene runner ----
-  function runFilm(shots, done) {
-    movie = { shots, i: 0, t: 0, done };
+  // ---- Eased in-engine cutscene runner (matching lastcall.js polish) ----
+  const ease = t => t * t * (3 - 2 * t);
+  function runFilm(shots, done, { black = 0.5 } = {}) {
+    api.resetMove?.(P);
+    P.reload = 0; P.ready = null; P.slow = false;
+    M.stop();
+    radio.length = 0;
+    const total = shots.reduce((sum, s) => sum + s.dur, 0);
+    movie = { shots, i: 0, t: 0, all: 0, total, black, done };
+    const finishFilm = () => {
+      const q = movie; if (!q) return;
+      movie = M.film = null;
+      hushed(); title(); fade(0); radio.length = 0;
+      P.inv = Math.max(P.inv, 1.2);
+      q.done?.();
+    };
     M.film = {
-      skip: () => { if (!movie) return; const fn = movie.done; movie = M.film = null; fn?.(); },
+      skip: force => { if (!movie) return; if (!force && movie.all < 0.6) return; finishFilm(); },
       cam: (cam, rdt) => {
-        if (!movie) return;
-        const s = movie.shots[movie.i];
-        if (!s) { M.film.skip(); return; }
-        if (movie.t === 0 && s.onStart) s.onStart();
-        movie.t += rdt;
-        const k = Math.min(1, movie.t / s.dur);
+        const q = movie; if (!q) return;
+        const s = q.shots[q.i];
+        if (!s) { finishFilm(); return; }
+        if (q.t === 0 && s.onStart) s.onStart();
+        q.t += rdt; q.all += rdt;
+        P.inv = 1;
+        if (q.black) fade(Math.max(1 - q.all / q.black, 1 - (q.total - q.all) / q.black, 0));
+        const k = ease(Math.min(1, q.t / s.dur));
+        const lt = s.lookTo || s.look;
         cam.position.set(
           s.from[0] + (s.to[0] - s.from[0]) * k,
           s.from[1] + (s.to[1] - s.from[1]) * k,
           s.from[2] + (s.to[2] - s.from[2]) * k,
         );
-        cam.lookAt(s.look[0], s.look[1], s.look[2]);
-        cam.fov = s.fov || 48;
-        cam.updateProjectionMatrix();
-        if (movie.t >= s.dur) { movie.i++; movie.t = 0; if (movie.i >= movie.shots.length) M.film.skip(); }
+        cam.lookAt(
+          s.look[0] + (lt[0] - s.look[0]) * k,
+          s.look[1] + (lt[1] - s.look[1]) * k,
+          s.look[2] + (lt[2] - s.look[2]) * k,
+        );
+        if (cam.fov !== (s.fov || 48)) { cam.fov = s.fov || 48; cam.updateProjectionMatrix(); }
+        if (q.t >= s.dur) { q.i++; q.t = 0; if (q.i >= q.shots.length) finishFilm(); }
       },
     };
+    if (shots[0]?.onStart) { shots[0].onStart(); movie.t = 1e-4; }
   }
+
+  // ---- Opening 3-shot cinematic intro sweeping Villa Solis down to Ivaan's safe ridge ----
+  M.begin = () => {
+    runFilm([
+      {
+        dur: 4.6, from: [-13, 10.2, 16], to: [5, 8.8, 5], look: [-2, 8.6, -32], lookTo: [-6, 8.2, -33], fov: 48,
+        onStart: () => {
+          title('VILLA SOLIS · JUNGLE PERIMETER', 'MISSION 3: MONSOON', 4.4);
+          say('Wren', 'Pell\'s hospital ward was empty. His beacon led us here — Villa Solis.', 4.3);
+        },
+      },
+      {
+        dur: 4.6, from: [-8.6, 7.6, -18.5], to: [-13.5, 7.3, -24.5], look: [-14, 6.8, -40], lookTo: [-14, 6.4, -48], fov: 44,
+        onStart: () => {
+          say('Wren', 'Director Vance owns the estate. Halo is refined from a nocturnal orchid grown in that conservatory.', 4.4);
+        },
+      },
+      {
+        dur: 4.2, from: [4.2, 3.0, 32.0], to: [1.5, 2.0, 32.3], look: [0, 1.7, 23], lookTo: [0, 3.2, 10], fov: 46,
+        onStart: () => {
+          say('Wren', 'You\'re clear on the south ridge. Use the ferns for cover, breach the perimeter, and find Pell in the cenote lab.', 4.0);
+        },
+      },
+    ], () => { M.phase = 'ravine'; });
+  };
 
   // ---- Callback when player picks a perk at the Implant Station ----
   M.onPerk = (idx, perkId) => {
@@ -456,6 +493,20 @@ export function makeMonsoon(api) {
     const p = P.ch.pos;
     M.near = null;
     M.clock += dt;
+
+    if (M.phase === 'ravine' && !told.begin) {
+      told.begin = true;
+      M.begin();
+      return;
+    }
+    if (movie) {
+      P.ch.vel.set(0, 0, 0);
+      P.inv = 1;
+      storm.step(dt);
+      if (pell) pell.animate(dt);
+      if (assistant) assistant.animate(dt);
+      return;
+    }
 
     // Radio subtitle queue
     if (radio.length && !movie) {
@@ -631,7 +682,8 @@ export function makeMonsoon(api) {
     if (M.film || P.hp <= 0) return null;
     const bossHint = canopy.hint?.() || vance.hint?.();
     if (bossHint) return bossHint;
-    if (M.phase === 'ravine' && M.clock < 35) return all('Crouch in tall fern beds to cut mercenary sightlines');
+    if (M.phase === 'ravine' && P.ch.pos.z > 24.5) return all('Safe ridge — peek around the stone cover to scout patrols, then crouch in tall ferns');
+    if (M.phase === 'ravine' && M.clock < 45) return all('Crouch in tall fern beds to cut mercenary sightlines');
     if (M.phase === 'monsoon' && M.clock < 25) return all('Cast Pulse into flooded puddles to shock groups, or time loud shots to thunderclaps');
     return null;
   };
