@@ -1,7 +1,7 @@
 // Controller support (standard mapping: Xbox, PlayStation and most Bluetooth pads).
 import { held, look, mouse, keys, press, pressed, padStick, holdCrouch, holdUse, to, onDevice, lastDevice, padOn, pads, touchDevice, MAP } from './input.js';
 import { NAMES, kindOf, cap } from './glyph.js';
-export { padOn }; export let padSkills = false, padPick = false; // padSkills: LB or L1 is down. padPick: LB held long enough to pick with, so the world is nearly stopped until a skill is chosen
+export { padOn }; export let padSkills = false, padPick = false, padPickT = 0; // padSkills: LB or L1 is down. padPick: LB held for a pick, so the world eases into a stop until a skill is chosen. padPickT: the same, ramped 0 to 1 over the tap threshold
 const TAP = 0.35; let lbT = 0, picked = false; // a press of LB shorter than this casts the selected skill, unless it was used to pick one. picked: this hold has already chosen a skill
 const PICK = { 2: 1, 3: 2, 0: 3, 1: 4 }, KEYS = { 1: 'x', 2: 'y', 3: 'a', 4: 'b', h: 'up', g: 'down', e: 'x', space: 'a' }; // with LB held: left, top, bottom and right pick skill 1 to 4
 const PLAY = { 0: 'jump', 1: 'crouch', 5: 'roll', 10: 'sprint', 3: 'next', 12: 'heal', 13: 'k5', 14: 'prev', 15: 'next', 9: 'pause', 8: 'quest', 17: 'quest' }; // 17 is the touchpad on a PlayStation controller
@@ -24,7 +24,7 @@ let was = [], navT = 0, cur = null, fails = false, stateWas = '', still = 9, idl
 const curve = v => { const a = Math.abs(v); return a < 0.14 ? 0 : Math.sign(v) * ((a - 0.14) / 0.86) ** 1.8; };
 function labels(id) { const kind = held.icons || kindOf(id), N = NAMES[kind]; document.body.dataset.pad = kind; document.querySelectorAll('kbd[data-k]').forEach(k => { const n = k.dataset.k; cap(k, padOn ? N[KEYS[n] || n] : n.toUpperCase(), padOn && kind); }); }
 let shown = ''; export const relabel = () => labels(shown); // after the pause menu picks other icons
-onDevice(kind => { for (const p of all()) left[p.index] = [...p.axes]; padSkills = padPick = false; document.body.classList.remove('skilling', 'picking'); if (kind !== 'pad') doubt = null; labels(shown); });
+onDevice(kind => { for (const p of all()) left[p.index] = [...p.axes]; padSkills = padPick = false; padPickT = 0; document.body.classList.remove('skilling', 'picking'); if (kind !== 'pad') doubt = null; labels(shown); });
 // Phones and some browsers also send a controller's buttons as key presses or clicks. Those must not count as a keyboard: one that comes
 // while the controller is in use is dropped, and any other only counts if the controller stays quiet for a moment after it.
 let doubt = null; function all() { try { return [...navigator.getGamepads?.() || []].filter(p => p && p.connected && p.buttons.length > 9); } catch { return []; } }
@@ -52,7 +52,7 @@ export function pollPad(dt, state, nearUse, readied) {
   if (fails) return; let g = null; const here = all(); for (const i in rest) if (!here.some(p => p.index === +i)) { delete rest[i]; delete trig[i]; }
   for (const p of here) { triggers(p); rest[p.index] ||= p.axes.map((v, i) => p.mapping !== 'standard' && (i === 2 || i === 3) && Math.abs(v) > 0.98 ? v : 0); for (const m of [rest, left]) p.axes.forEach((v, i) => { if (m[p.index]?.[i] && Math.abs(v) < 0.3) m[p.index][i] = 0; }); }
   try { for (const p of navigator.getGamepads?.() || []) if (p && p.connected && p.buttons.length > 9) { if (cur && p.index === cur.index) { g = p; if (inUse(p)) break; } else if (!g || (inUse(p) && !inUse(g))) g = p; } } catch { fails = true; return; } // frame may forbid it
-  if (!g) { padSkills = padPick = false; if (padOn) { to(lastDevice()); if (state === 'play') press('pause'); } was = []; cur = null; return; }
+  if (!g) { padSkills = padPick = false; padPickT = 0; if (padOn) { to(lastDevice()); if (state === 'play') press('pause'); } was = []; cur = null; return; }
   cur = g; const now = g.buttons.map((b, i) => i === 6 || i === 7 ? pulled(g, i) : b.pressed || b.value > 0.35), hit = i => now[i] && !was[i], at = [0, 1, 2, 3].map(i => Math.abs(g.axes[i] || 0) > 0.4 && !moved(g, i, rest) ? 0 : g.axes[i] || 0), [lx, ly, rx, ry] = at, s = now.map(Number) + '|' + at.map(v => v.toFixed(2)); if (s !== sig) { sig = s; still = 0; } if (inUse(g)) idle = 0;
   let woke = false;
   if (!padOn && (now.some((b, i) => b && !was[i]) || at.some((v, i) => v && moved(g, i, left)))) { shown = g.id; woke = to('pad'); }
@@ -63,12 +63,12 @@ export function pollPad(dt, state, nearUse, readied) {
     if (hit(7)) press('fire'); mouse.fire = now[7]; mouse.aim = now[6];
     const LB = padSkills = now[4]; document.body.classList.toggle('skilling', LB);
     // LB with a face button selects a skill and a tap of LB casts it. With quick cast on, LB with a face button casts at once
-    if (hit(4)) { lbT = 0; picked = false; } if (LB) { lbT += dt; for (let i = 0; i < 4; i++) if (hit(i)) { press((held.quick ? 'k' : 'pick') + PICK[i]); lbT = TAP; picked = true; } if (hit(5)) { lbT = TAP; picked = true; } } else if (was[4]) { if (lbT < TAP) press('cast'); lbT = TAP; } padPick = LB && !picked && lbT >= TAP; document.body.classList.toggle('picking', padPick); // held past a tap with nothing chosen: nearly frozen time until a skill is picked or LB goes
+    if (hit(4)) { lbT = 0; picked = false; } if (LB) { lbT += dt; for (let i = 0; i < 4; i++) if (hit(i)) { press((held.quick ? 'k' : 'pick') + PICK[i]); lbT = TAP; picked = true; } if (hit(5)) { lbT = TAP; picked = true; } } else if (was[4]) { if (lbT < TAP) press('cast'); lbT = TAP; } padPick = LB && !picked; const pt = Math.min(1, lbT / TAP); padPickT = padPick ? pt * pt * (3 - 2 * pt) : 0; document.body.classList.toggle('picking', padPick); // from the press: the buttons light up at once, the world eases into the frozen pick
     if (hit(2) && !LB) press(nearUse ? 'use' : 'reload');
     for (const i in PLAY) if (hit(i) && !(LB && i < 4)) press(+i === 5 && readied ? 'cancel' : PLAY[i]); // with a skill readied, RB or R1 puts it away instead of dodging
     holdCrouch('pad', now[1] && !LB); holdUse('pad', now[2] && !LB);
-  } else if (state === 'intro') { lbT = TAP; padSkills = padPick = false; if ([0, 1, 9].some(hit)) press('skip');
-  } else { lbT = TAP; padSkills = padPick = false; document.body.classList.remove('picking');
+  } else if (state === 'intro') { lbT = TAP; padSkills = padPick = false; padPickT = 0; if ([0, 1, 9].some(hit)) press('skip');
+  } else { lbT = TAP; padSkills = padPick = false; padPickT = 0; document.body.classList.remove('picking');
     {
       const box = MENUS.map(i => document.getElementById(i)).find(e => !e.hidden); const list = box ? [...box.querySelectorAll('button,input')].filter(e => !e.hidden) : [];
       if (list.length) { // on the first press on a controller nothing was marked as selected yet, so it only shows what is

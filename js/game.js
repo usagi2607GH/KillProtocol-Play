@@ -25,7 +25,7 @@ import { startAudio, setMuted, setSlow, play, reloadSound, tickMusic, ambient, s
 import { initInput, clearInput, keys, look, mouse, held, pressed, moveAxis, lock, touch, touchDevice, press, stick, holdUse, onDevice, pointer } from './input.js';
 import { onView, view, checkView, goWide } from './view.js';
 import { makeLock } from './lockon.js';
-import { pollPad, padOn, padSkills, padPick, rumble, relabel } from './pad.js';
+import { pollPad, padOn, padSkills, padPick, padPickT, rumble, relabel } from './pad.js';
 import { NAMES } from './glyph.js';
 import { $, show, hitMark, hurtFrom, toast, hud, sayStep, hushed, fade } from './ui.js';
 import { PERKS, STATIONS } from './perks.js';
@@ -736,7 +736,7 @@ export function step(rdt) {
   if (G.state !== 'play') return; if (after) { const f = after; after = null; f(); return; }
   if (thumbs()) lockOn.step(rdt); actions(); if (G.state !== 'play') return; if (thumbs()) spareTime(rdt); G.time += rdt; G.clock += rdt;
   if (G.stop > 0) { G.stop -= rdt; } // hit stop: a beat of near-frozen time when a blow lands
-  let want = 1; if (P.slow) want = TUNE.slowWorld; if (padPick && !P.plain && !M?.film) want = Math.min(want, TUNE.pickWorld); // holding LB to pick a skill: the world holds its breath until one is chosen
+  let want = 1; if (P.slow) want = TUNE.slowWorld; if (padPickT && !P.plain && !M?.film) want += (TUNE.pickWorld - want) * padPickT; // holding LB to pick a skill: the world eases into its breath and out again
   if (P.mode === 'air' && P.diveSlow) want = Math.min(want, TUNE.diveWorld); if (G.killcam) { want = 0.2; G.killcam.t -= rdt; if (G.killcam.t <= 0) G.killcam = null; } if (P.chain) want = 0.03; if (P.hp <= 0) want = 0.3;
   const was = G.ts < 0.6; G.ts += (want - G.ts) * (1 - Math.exp(-rdt * 13)); if (Math.abs(G.ts - want) < 0.01) G.ts = want; if (was !== G.ts < 0.6) setSlow(G.ts);
   const hs = G.stop > 0 ? 0.03 : 1, wdt = rdt * G.ts * hs; camera(rdt); playerStep(rdt * hs, wdt); tactics(wdt); attackBusy = 0; for (const o of foes) if (!o.dead && (o.burst > 0 || o.tell > 0)) attackBusy++; foeHash.clear(); for (const o of foes) if (!o.dead) foeHash.add(o, o.ch.pos.x, o.ch.pos.y, o.ch.pos.z); for (const f of foes) foeStep(f, wdt); bulletStep(wdt); uv.step(wdt); G.horde ? hordeFlow(wdt) : flow(wdt, rdt); if (G.state !== 'play') return; updateLevel(wdt, G.clock); updateFx(wdt, rdt, bullets, cam.position, G.ts < 0.6);
