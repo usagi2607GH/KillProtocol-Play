@@ -12,11 +12,11 @@ export const F = [0, 5, 10, 15], ROOF = 20, X = 26, H = 4.6;
 export const silenced = true;
 export const rain = null; // dusk starts dry; storm.js activates heavy monsoon rain in Act 2
 export const shut = ['consFront', 'consBack', 'consTop', 'lab', 'viaduct', 'helipad'];
-export const rooms = [{ id: 'estate', z0: 25, z1: -105, x: X, enemies: [] }];
-export const cp = [{ room: 0, x: 0, z: 21, y: 0, yaw: 0, stay: true }];
-export const world = { layers: F, over: -0.05, ground: () => 0, grid: [-30, -106, 120, 272] };
+export const rooms = [{ id: 'estate', z0: 35, z1: -105, x: X, enemies: [] }];
+export const cp = [{ room: 0, x: 0, z: 30.6, y: 0, yaw: 0, stay: true }];
+export const world = { layers: F, over: -0.05, ground: () => 0, grid: [-30, -106, 120, 292] };
 export const site = { x0: -28, z0: -105, w: 224, d: 300, n: 4, range: [-27, 27, -104, -31.5] };
-export const bounds = { x: [-25.2, 25.2], z: [-103.2, 23.2] };
+export const bounds = { x: [-25.2, 25.2], z: [-103.2, 33.2] };
 
 export { FOLIAGE, PUDDLES, SKYLIGHTS, UV_SWITCHES, FLOODLIGHTS };
 export const CONSERVATORY = { x0: -25.4, x1: -2.6, z0: -32.6, z1: -61.4, y: 5, catwalk: 10 };
@@ -158,15 +158,20 @@ export function build(k) {
 
   const CLIFF = '#3c4a38', WALL = '#d6cbb4', WALL_IN = '#8c725a', IRON = '#243232', IRON_TRIM = '#324846', ROCK = '#364443', PAD = '#424c52', CEIL_CREAM = '#d4c7b0', CEIL_CAVE = '#354848';
 
-  // ================ 0: Ravine & Creek + Cenote Sub-Lab (y = 0) ================
+  // ================ 0: Safe Insertion Ridge + Ravine & Creek + Cenote Sub-Lab (y = 0) ================
   at(0);
+  plate(-11, 24, 11, 34, 0, '#2c3926'); // Sheltered Jungle Insertion Safe Zone
   plate(-X, 2, X, 24, 0, '#2e3a28'); // Ravine floor
   plate(-X, -84, 0, -52.8, 0, '#263231'); // Cenote Sub-Lab floor (extended cleanly to z = -52.8 for stairwell)
 
-  // Ravine outer jungle cliffs (clean corners: side walls z = 2.15..24.15, south wall x = -25.85..25.85)
+  // Ravine outer jungle cliffs + carved canyon archway at z = 24 into the Safe Insertion Ridge
   wz(2.15, 24.15, -X, 9.6, CLIFF);
   wz(2.15, 24.15, X, 9.6, CLIFF);
-  wx(-X + 0.15, X - 0.15, 24, 8.6, CLIFF);
+  wx(-X + 0.15, X - 0.15, 24, 8.6, CLIFF, [[-4.2, 4.2]], 4.8);
+  // Safe Insertion Ridge enclosing jungle cliffs (clean corners: zero wall overlap!)
+  wz(24.15, 34.15, -11, 8.6, CLIFF);
+  wz(24.15, 34.15, 11, 8.6, CLIFF);
+  wx(-10.85, 10.85, 34, 8.6, CLIFF);
 
   // Retaining wall at z = 2 (height H = 4.6 so it meets underside of y = 5 slab with ZERO flicker, 3 open stair bays)
   for (const [a, b] of [[-25.85, -22], [-19, -3], [3, 19], [22, 25.85]]) {
