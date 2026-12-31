@@ -13,7 +13,7 @@ kbd.btn{display:inline-block;min-width:0;width:auto;height:auto!important;paddin
 
 /* light on the screen's edges: overclock, low health, and where a shot came from */
 #tint,#red,#hurt,#hurt i{position:fixed;inset:0;pointer-events:none}#tint,#red,#hurt i{opacity:0}
-#tint{transition:opacity .25s;background:radial-gradient(ellipse at center,transparent 58%,rgba(6,52,62,.72))}.slowed #tint{opacity:1}
+#tint{transition:opacity .25s;background:radial-gradient(ellipse at center,transparent 58%,rgba(6,52,62,.72))}.slowed #tint{opacity:1}.picking #tint{opacity:1;background:radial-gradient(ellipse at center,transparent 26%,rgba(2,10,14,.9))}
 #red{transition:opacity .5s;background:radial-gradient(ellipse at center,transparent 60%,rgba(140,10,6,.8))}.playing.low #red{opacity:.6}
 #hurt i{background:radial-gradient(ellipse 15% 34% at var(--x) var(--y),rgba(200,28,12,.9),transparent)}#hurt i.go{animation:hurt .9s ease-in}@keyframes hurt{0%,25%{opacity:1}}
 
@@ -42,6 +42,8 @@ kbd.btn{display:inline-block;min-width:0;width:auto;height:auto!important;paddin
 .skill{transform-box:fill-box;transform-origin:center}.skill.go{animation:back .5s}@keyframes back{30%{transform:scale(1.2)}}
 /* at rest a controller shows LB beside the selected skill. While LB is held, each skill shows the button that picks it */
 #caps kbd{position:absolute;transform:translate(-50%,-50%)}#caps .none,body:not(.pad) #castcap,.pad:not(.skilling) #hud:not(.quick) #caps [data-slot],.pad.skilling #castcap,.quick #castcap{display:none}
+/* the frozen pick: the skill buttons pulse yellow, the screen goes dark around them */
+.picking #caps kbd{animation:picky .5s ease-in-out infinite alternate}.picking #caps kbd svg{filter:drop-shadow(0 0 4px rgba(255,205,66,.9))}@keyframes picky{from{background:#ffdf80;box-shadow:0 0 0 1.5px var(--edge),0 0 8px 2px rgba(255,205,66,.45)}to{background:#ffc93c;box-shadow:0 0 0 1.5px var(--edge),0 0 16px 6px rgba(255,205,66,.95)}}
 
 /* top left: the objective in a few words, with the button that opens the whole mission while it is new. Short messages under it */
 #top{position:absolute;left:var(--l);top:var(--t);display:flex;align-items:center;font:800 20px/1.05 var(--head);opacity:.62;transition:opacity .6s}#top.in,body:not(.playing) #top{opacity:1}#top:has(#obj:empty){display:none}#top kbd{font-size:10.5px;height:16px;border-radius:3px;margin-left:10px}#top:not(.in) kbd{display:none}

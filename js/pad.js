@@ -24,7 +24,7 @@ let was = [], navT = 0, cur = null, fails = false, stateWas = '', still = 9, idl
 const curve = v => { const a = Math.abs(v); return a < 0.14 ? 0 : Math.sign(v) * ((a - 0.14) / 0.86) ** 1.8; };
 function labels(id) { const kind = held.icons || kindOf(id), N = NAMES[kind]; document.body.dataset.pad = kind; document.querySelectorAll('kbd[data-k]').forEach(k => { const n = k.dataset.k; cap(k, padOn ? N[KEYS[n] || n] : n.toUpperCase(), padOn && kind); }); }
 let shown = ''; export const relabel = () => labels(shown); // after the pause menu picks other icons
-onDevice(kind => { for (const p of all()) left[p.index] = [...p.axes]; padSkills = padPick = false; document.body.classList.remove('skilling'); if (kind !== 'pad') doubt = null; labels(shown); });
+onDevice(kind => { for (const p of all()) left[p.index] = [...p.axes]; padSkills = padPick = false; document.body.classList.remove('skilling', 'picking'); if (kind !== 'pad') doubt = null; labels(shown); });
 // Phones and some browsers also send a controller's buttons as key presses or clicks. Those must not count as a keyboard: one that comes
 // while the controller is in use is dropped, and any other only counts if the controller stays quiet for a moment after it.
 let doubt = null; function all() { try { return [...navigator.getGamepads?.() || []].filter(p => p && p.connected && p.buttons.length > 9); } catch { return []; } }
@@ -63,12 +63,12 @@ export function pollPad(dt, state, nearUse, readied) {
     if (hit(7)) press('fire'); mouse.fire = now[7]; mouse.aim = now[6];
     const LB = padSkills = now[4]; document.body.classList.toggle('skilling', LB);
     // LB with a face button selects a skill and a tap of LB casts it. With quick cast on, LB with a face button casts at once
-    if (hit(4)) { lbT = 0; picked = false; } if (LB) { lbT += dt; for (let i = 0; i < 4; i++) if (hit(i)) { press((held.quick ? 'k' : 'pick') + PICK[i]); lbT = TAP; picked = true; } if (hit(5)) { lbT = TAP; picked = true; } } else if (was[4]) { if (lbT < TAP) press('cast'); lbT = TAP; } padPick = LB && !picked && lbT >= TAP; // held past a tap with nothing chosen: nearly frozen time until a skill is picked or LB goes
+    if (hit(4)) { lbT = 0; picked = false; } if (LB) { lbT += dt; for (let i = 0; i < 4; i++) if (hit(i)) { press((held.quick ? 'k' : 'pick') + PICK[i]); lbT = TAP; picked = true; } if (hit(5)) { lbT = TAP; picked = true; } } else if (was[4]) { if (lbT < TAP) press('cast'); lbT = TAP; } padPick = LB && !picked && lbT >= TAP; document.body.classList.toggle('picking', padPick); // held past a tap with nothing chosen: nearly frozen time until a skill is picked or LB goes
     if (hit(2) && !LB) press(nearUse ? 'use' : 'reload');
     for (const i in PLAY) if (hit(i) && !(LB && i < 4)) press(+i === 5 && readied ? 'cancel' : PLAY[i]); // with a skill readied, RB or R1 puts it away instead of dodging
     holdCrouch('pad', now[1] && !LB); holdUse('pad', now[2] && !LB);
   } else if (state === 'intro') { lbT = TAP; padSkills = padPick = false; if ([0, 1, 9].some(hit)) press('skip');
-  } else { lbT = TAP; padSkills = padPick = false;
+  } else { lbT = TAP; padSkills = padPick = false; document.body.classList.remove('picking');
     {
       const box = MENUS.map(i => document.getElementById(i)).find(e => !e.hidden); const list = box ? [...box.querySelectorAll('button,input')].filter(e => !e.hidden) : [];
       if (list.length) { // on the first press on a controller nothing was marked as selected yet, so it only shows what is

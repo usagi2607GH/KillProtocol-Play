@@ -626,7 +626,7 @@ const bob = [0, 0]; // the camera sinks with a landing and comes back up
 const moveFx = { bob: v => { bob[1] -= v * 0.55; }, play: (n, v = 1) => { play(n, v); const q = STEPS[n]; if (q) noise(P.ch.pos, q[v < 0.5 ? 0 : v > 1.2 ? 2 : 1]); }, smashPane: (o, d) => smash(o, d), shake: v => { G.shake = Math.max(G.shake, v); }, dust: (p, n) => spray(p, { x: 0, y: 0.5, z: 0 }, n, '#c9d6d3', { speed: 1.6, life: 0.45 }) };
 function playerStep(rdt, wdt) {
   const c = P.ch; if (P.hp <= 0 || c.rag) { c.stepRag(wdt); return; } if (P.carry) P.sprintTog = P.auto = false; const film = !!M?.film; if (M?.riding()) { c.aimW = 0; c.animate(wdt); return; }
-  const pdt = P.slow ? Math.max(wdt, rdt * TUNE.slowPlayer) : wdt, gdt = P.chain ? wdt : Math.max(wdt, rdt * (G.ts < 0.6 ? 0.62 : 1)), bound = !!M?.turning, m = film || bound ? { x: 0, y: 0 } : moveAxis(); if (bound) { P.jumpBuf = P.crBuf = 0; if (P.rollBuf > 0) M.stop(); } // at a winch the hands stay on the wheel until the button is let go. Only a dodge breaks off
+  const pdt = P.slow ? Math.max(wdt, rdt * TUNE.slowPlayer) : wdt, gdt = P.chain ? wdt : Math.max(wdt, rdt * (G.ts < 0.6 ? 0.62 : 1)), bound = !!M?.turning, m = film || bound || padPick ? { x: 0, y: 0 } : moveAxis(); if (bound) { P.jumpBuf = P.crBuf = 0; if (P.rollBuf > 0) M.stop(); } if (padPick) { P.jumpBuf = P.crBuf = 0; } // frozen for the pick: no moving, no buffered jumps or crouches // at a winch the hands stay on the wheel until the button is let go. Only a dodge breaks off
   skillStep(wdt); P.cool -= gdt; c.castT = Math.max(0, (c.castT || 0) - gdt); c.ready = !!P.ready || P.inject > 0; if (!mouse.fire) P.lock = false; P.inv -= rdt;
   if (P.reload > 0 && (P.reload -= gdt) <= 0) { const w = P.guns[P.w], n = Math.min(GUN[P.w].mag - w.mag, w.res); w.mag += n; w.res -= n; }
   if (P.inject > 0) { P.sprintTog = P.auto = false; if (busy(P) || P.dash > 0 || film || M?.turning) P.inject = 0; else if ((P.inject -= pdt) <= 0) { P.inject = 0; P.meds--; P.healing = TUNE.heal; play('heal'); } }
@@ -637,7 +637,7 @@ function playerStep(rdt, wdt) {
   if (!film) movePlayer(P, c, pdt, m, right, fw, moveFx); else if (P.hp > 0) P.inv = 0.4;
   for (const f of foes) if (!f.dead && !f.exec && !film && !busy(P) && P.mode !== 'cover') { const ax = c.pos.x - f.ch.pos.x, az = c.pos.z - f.ch.pos.z, l = Math.hypot(ax, az); if (l < 0.7 && l > 0.01 && Math.abs(c.pos.y - f.ch.pos.y) < 1.5) { const { x, y, z } = c.pos; c.pos.x += ax / l * (0.7 - l); c.pos.z += az / l * (0.7 - l); keepInside(c, x, y, z); } } // never through a wall
   if (P.quickCast && !film) quickCast(rdt);
-  if (P.chain) chainStep(rdt); else if ((mouse.fire || mouse.auto && thumbs()) && mouse.aim && !M?.turning && !P.ready && !P.lock && !P.strike) shoot(); // holding only fires guns
+  if (P.chain) chainStep(rdt); else if ((mouse.fire || mouse.auto && thumbs()) && mouse.aim && !M?.turning && !P.ready && !P.lock && !P.strike && !padPick) shoot(); // holding only fires guns
   strikeStep(pdt); execStep(pdt); c.exec = P.exec;
   { const was = c.sinceShot ?? 9; c.sinceShot = was + gdt; const q = P.w === 'shotgun' && P.guns.shotgun.mag > 0 ? clamp((c.sinceShot - 0.34) / 0.4, 0, 1) : 0; c.pump = Math.sin(Math.PI * q); if (q > 0 && was < 0.34) play('pump'); }
   c.aim.copy(aimPt).sub(tB.copy(c.p[J.shL]).add(c.p[J.shR]).multiplyScalar(0.5)).normalize(); if (P.chain) c.yaw = Math.atan2(-c.aim.x, -c.aim.z);
@@ -656,7 +656,7 @@ function atWinch(c) { // hand over hand: each hand takes the rim, pulls it round
 }
 function actions() {
   for (const a of pressed) {
-    if (a === 'pause') { pause(); break; } if (M?.film?.skip && ['jump', 'use', 'cast', 'roll'].includes(a)) { M.film.skip(); pressed.clear(); break; } if (P.hp <= 0 || M?.film) continue; if (a === 'quest') { quest(); break; }
+    if (a === 'pause') { pause(); break; } if (M?.film?.skip && ['jump', 'use', 'cast', 'roll'].includes(a)) { M.film.skip(); pressed.clear(); break; } if (P.hp <= 0 || M?.film) continue; if (padPick && !/^(pick|k\d)/.test(a)) continue; if (a === 'quest') { quest(); break; } // frozen for the pick: only choosing a skill goes
     if (M?.turning && a !== 'roll' && a !== 'heal') continue; if (P.inject > 0 && !['roll', 'jump', 'crouch'].includes(a)) continue; // both hands are busy
     if (P.carry && a !== 'use' || P.plain && /^(pick|k\d|cast)/.test(a)) continue; // someone on the shoulder. No implant yet, so no skills
     if (a === 'jump') P.jumpBuf = 0.16; else if (a === 'roll') P.rollBuf = 0.22; else if (a === 'crouch') { P.crBuf = 0.2; P.snap = thumbs() ? lockOn.cover : null; } else if (a === 'letgo') lockOn.drop(); else if (a === 'sprint') { P.sprintTog = true; P.idleT = Math.min(P.idleT, -0.35); } // stays on until Ivaan stops
@@ -783,7 +783,7 @@ export function takePerk(i, k) { P.perks.add(k); P.skills.add(STATIONS[i].skill)
 const hordeStart = () => { const g = newGuns(); for (const w of ['smg', 'shotgun']) g[w] = { have: true, mag: GUN[w].mag, res: GUN[w].max / 2 }; return { level: 'laundry', tier: opts.tier, cp: 0, horde: true, perks: [], skills: ['chain', 'pulse'], meds: 2, w: 'pistol', guns: g }; };
 function hordeResult() { const w = G.horde.wave, b = best(0); return `You fell in wave ${w} with ${G.kills} ${G.kills === 1 ? 'kill' : 'kills'}. ${b ? `Most waves cleared${rule.rated ? ' on Challenging' : ''}: ${b}.` : ''}`; }
 const restart = () => begin(G.horde ? hordeStart() : G.cp && cur() ? cur() : { ...(L.id === 'years' ? freshY(M.phase) : inStory() ? freshP() : L.id === 'vesper' ? fresh2() : L.id === 'estate' ? fresh3() : fresh()), tier: rule.id });
-function toMenu() { load(fresh()); for (const e of ['pause', 'quest', 'dead', 'hud', 'touch', 'prompt', 'end']) show(e, false); document.body.classList.remove('low', 'slowed', 'aiming', 'skilling'); G.state = 'menu'; showTier(); showSkin(); show('menu', true); document.querySelector('#modes .main').focus(); }
+function toMenu() { load(fresh()); for (const e of ['pause', 'quest', 'dead', 'hud', 'touch', 'prompt', 'end']) show(e, false); document.body.classList.remove('low', 'slowed', 'aiming', 'skilling', 'picking'); G.state = 'menu'; showTier(); showSkin(); show('menu', true); document.querySelector('#modes .main').focus(); }
 // Two options belong to touch and two to a controller, and each pair takes the other's place, so nothing moves under a finger.
 const deviceOpts = () => { $('autofire').hidden = $('follow').hidden = !thumbs(); $('autorun').hidden = $('icons').hidden = thumbs(); };
 // A change of device: nothing of the touch controls stays on, and the menus show what the new one can do.
