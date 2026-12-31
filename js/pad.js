@@ -1,7 +1,7 @@
 // Controller support (standard mapping: Xbox, PlayStation and most Bluetooth pads).
 import { held, look, mouse, keys, press, pressed, padStick, holdCrouch, holdUse, to, onDevice, lastDevice, padOn, pads, touchDevice, MAP } from './input.js';
 import { NAMES, kindOf, cap } from './glyph.js';
-export { padOn }; export let padSkills = false, padPick = false, padPickT = 0; // padSkills: LB or L1 is down. padPick: LB held for a pick, so the world eases into a stop until a skill is chosen. padPickT: the same, eased 0 to 1 and back
+export { padOn }; export let padSkills = false, padPick = false, padPickT = 0; // padSkills: LB or L1 is down. padPick: LB held for a pick, so the world eases into a stop until LB goes. padPickT: the same, eased 0 to 1 and back
 const TAP = 0.35; let lbT = 0, picked = false; // a press of LB shorter than this casts the selected skill, unless it was used to pick one. picked: this hold has already chosen a skill
 const PICK = { 2: 1, 3: 2, 0: 3, 1: 4 }, KEYS = { 1: 'x', 2: 'y', 3: 'a', 4: 'b', h: 'up', g: 'down', e: 'x', space: 'a' }; // with LB held: left, top, bottom and right pick skill 1 to 4
 const PLAY = { 0: 'jump', 1: 'crouch', 5: 'roll', 10: 'sprint', 3: 'next', 12: 'heal', 13: 'k5', 14: 'prev', 15: 'next', 9: 'pause', 8: 'quest', 17: 'quest' }; // 17 is the touchpad on a PlayStation controller
@@ -63,7 +63,7 @@ export function pollPad(dt, state, nearUse, readied) {
     if (hit(7)) press('fire'); mouse.fire = now[7]; mouse.aim = now[6];
     const LB = padSkills = now[4]; document.body.classList.toggle('skilling', LB);
     // LB with a face button selects a skill and a tap of LB casts it. With quick cast on, LB with a face button casts at once
-    if (hit(4)) { lbT = 0; picked = false; } if (LB) { lbT += dt; for (let i = 0; i < 4; i++) if (hit(i)) { press((held.quick ? 'k' : 'pick') + PICK[i]); lbT = TAP; picked = true; } if (hit(5)) { lbT = TAP; picked = true; } } else if (was[4]) { if (lbT < TAP) press('cast'); lbT = TAP; } padPick = LB && !picked && !held.quick; padPickT += ((padPick ? 1 : 0) - padPickT) * (1 - Math.exp(-dt * 6)); document.body.classList.toggle('picking', padPick); // from the press: the buttons light up at once, the world eases into the frozen pick and back out. quick cast has no pick step, so no effect
+    if (hit(4)) { lbT = 0; picked = false; } if (LB) { lbT += dt; for (let i = 0; i < 4; i++) if (hit(i)) { press((held.quick ? 'k' : 'pick') + PICK[i]); lbT = TAP; picked = true; } if (hit(5)) { lbT = TAP; picked = true; } } else if (was[4]) { if (lbT < TAP) press('cast'); lbT = TAP; } padPick = LB && !held.quick; padPickT += ((padPick ? 1 : 0) - padPickT) * (1 - Math.exp(-dt * 6)); document.body.classList.toggle('picking', padPick); // from the press: the buttons light up at once, and the world stays frozen until LB goes, however many skills get picked. quick cast has no pick step, so no effect
     if (hit(2) && !LB) press(nearUse ? 'use' : 'reload');
     for (const i in PLAY) if (hit(i) && !(LB && i < 4)) press(+i === 5 && readied ? 'cancel' : PLAY[i]); // with a skill readied, RB or R1 puts it away instead of dodging
     holdCrouch('pad', now[1] && !LB); holdUse('pad', now[2] && !LB);
