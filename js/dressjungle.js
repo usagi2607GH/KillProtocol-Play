@@ -318,8 +318,43 @@ export function dressJungle(k, f, refs, { at, glows }) {
   const parquet = g => { g.strokeStyle = 'rgba(42,24,14,.42)'; g.lineWidth = 2; for (let y = 0; y < 128; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(128, y); g.stroke(); } };
   const travertine = g => { g.fillStyle = 'rgba(155,142,118,.16)'; g.fillRect(4, 4, 58, 58); g.fillRect(66, 66, 58, 58); };
 
-  // ================ 0: Ravine & Creek + Cenote Sub-Lab ================
+  // ================ 0: Safe Insertion Ridge + Ravine & Creek + Cenote Sub-Lab ================
   on(0);
+  // ---- Safe Insertion Ridge (y = 0, x = -11..11, z = 24..34) ----
+  floor(-10.85, 24.15, 10.85, 33.85, '#2b3925', '#202c1b', 3.2);
+  // Carved mossy stone canyon archway framing the z = 24 opening ([-4.2..4.2, h = 4.8], zero overlap!)
+  doorFrame(false, 24, -4.2, 4.2, 4.8, STONE);
+  // Sculpted Mayan stone sightline baffle (h = 2.45 m) shielding the spawn pocket from all ravine & terrace sightlines
+  deco(-2.42, 0, 26.15, 2.42, 0.24, 27.45, STONE2);
+  S(-2.28, 0.24, 26.28, 2.28, 2.26, 27.32, STONE, { wall: true });
+  deco(-2.38, 2.26, 26.18, 2.38, 2.48, 27.42, CREAM);
+  deco(-1.6, 0.72, 27.32, 1.6, 1.92, 27.38, STONE2);
+  solid(-2.42, 0, 26.15, 2.42, 2.48, 27.45, { wall: true });
+  // Warm stone archway lanterns flanking the safe exit into the ravine
+  for (const x of [-4.6, 4.6]) {
+    deco(x - 0.16, 0, 24.3, x + 0.16, 1.05, 24.62, STONE);
+    glow(x - 0.1, 1.05, 24.36, x + 0.1, 1.32, 24.56, '#ffcf86');
+    deco(x - 0.18, 1.32, 24.28, x + 0.18, 1.42, 24.64, STONE2);
+  }
+  // West insertion staging drop-case & warm field beacon
+  S(-6.8, 0, 29.8, -5.2, 0.45, 31.4, STONE2);
+  deco(-6.55, 0.45, 30.15, -5.45, 0.88, 31.05, '#283338');
+  deco(-6.58, 0.88, 30.12, -5.42, 0.98, 31.08, '#3b484f');
+  glow(-6.2, 0.98, 30.52, -5.8, 1.04, 30.68, '#5fe0d3');
+  // East weathered stone supply bench & field crate
+  ruinCover(6.1, 30.6, 1.0, 0.65, 0.92, false);
+  f.crate(8.2, 29.6, 0.55, 0.95, '#6a6550');
+  // Safe-zone palms, lush flanking ferns & flush cliff vines
+  palm(-7.8, 31.2, 8.0, 0.65, -0.45);
+  palm(7.8, 31.2, 8.4, -0.65, -0.45);
+  fernBed(-7.6, 26.8, 2.2, 1.7);
+  fernBed(7.6, 26.8, 2.2, 1.7);
+  vines(true, -10.82, 25, 33, 8.2, 1.6, 3.8);
+  vines(true, 10.82, 25, 33, 8.2, 1.6, 3.8);
+  vines(false, 33.82, -10, 10, 8.2, 1.6, 3.6);
+  pk('ammo', -4.2, 31.0);
+
+  // ---- Ravine & Creek (y = 0, x = -26..26, z = 2..24) ----
   floor(-25.85, 2.15, 25.85, 23.85, '#303e2a', '#24311f', 3.5);
   // Jungle creek with stepped mossy banks & stepping stones
   deco(-25.85, 0.01, 11.2, 25.85, 0.06, 14.8, '#235960');
